@@ -4,7 +4,9 @@ template:
   bootstrap: 5
   bslib:
     primary: "#A64E76"
-    link-color: "#A64E76"
+    # A little darker than the pink of tada.science: links are also read on the
+    # honeycomb.
+    link-color: "#9C4870"
     body-color: "#373A3C"
     base_font:
       google:
