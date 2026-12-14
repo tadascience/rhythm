@@ -415,8 +415,9 @@ heat_ribbons <- function(dots, width = 31) {
     middles <- edges[-1] - 1 / (2 * pieces)
     data.frame(
       x = edges[-length(edges)],
-      # A little longer, so that no line shows between two pieces.
-      xend = pmin(edges[-1] + 0.5 / pieces, last),
+      # Each goes on under the next ones. A piece can be narrower than a pixel,
+      # and what is behind the ribbon would show between two that only touch.
+      xend = pmin(edges[-1] + 4 / pieces, last),
       y = d$y[1],
       group = d$group[1],
       heat = stats::approx(at, heat, middles)$y
