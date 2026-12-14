@@ -115,6 +115,16 @@ plot.rhythm <- function(
       limits = limits,
       expand = ggplot2::expansion(0),
       position = "top",
+      # Months are written from where they start.
+      guide = if (x$view$unit == "week") {
+        ggplot2::guide_axis(
+          theme = ggplot2::theme(
+            axis.text.x.top = ggplot2::element_text(hjust = 0)
+          )
+        )
+      } else {
+        ggplot2::guide_axis()
+      },
       oob = function(x, ...) x
     ) +
     ggplot2::scale_y_continuous(
@@ -123,7 +133,7 @@ plot.rhythm <- function(
       limits = c(0.55, max(size, 1) + 0.45),
       expand = ggplot2::expansion(0)
     ) +
-    coord_rhythm(x$slots, height, size) +
+    coord_rhythm(marks_of(x), height, size) +
     ggplot2::labs(caption = caption) +
     theme_rhythm() +
     # The last hour is written across the edge.
@@ -204,6 +214,9 @@ x_axis <- function(x, limits) {
     hours <- seq(0, 24, by = if (diff(limits) > 24) 2 else 1)
     return(list(at = 2 * hours + 0.5, label = sprintf("%02d:00", hours)))
   }
+  if (x$view$unit == "week") {
+    return(month_axis(x$view, limits))
+  }
   list(
     at = x$slots$at,
     label = format(
@@ -211,6 +224,46 @@ x_axis <- function(x, limits) {
       if (x$view$kind == "weekly") "%a %d" else "%d"
     )
   )
+}
+
+# Where a day starts, when there is a dot per week.
+day_position <- function(day, view) {
+  0.5 + as.numeric(day - monday_of(view$first)) / 7
+}
+
+# The first days of the months that have a line: all of them, unless there are
+# too many to read their names.
+month_starts <- function(view) {
+  first <- as.Date(format(view$first, "%Y-%m-01"))
+  starts <- seq(first, view$last, by = "month")
+  every <- if (length(starts) <= 18) {
+    1
+  } else if (length(starts) <= 60) {
+    3
+  } else {
+    12
+  }
+  keep <- (as.integer(format(starts, "%m")) - 1) %% every == 0
+  starts[keep]
+}
+
+month_axis <- function(view, limits) {
+  starts <- month_starts(view)
+  at <- day_position(pmax(starts, view$first), view)
+  label <- format(starts, "%b")
+  # In a range of several years, January is the year.
+  if (format(view$first, "%Y") != format(view$last, "%Y")) {
+    january <- format(starts, "%m") == "01"
+    label[january] <- format(starts[january], "%Y")
+  }
+  # A month that is cut on the left is written at the edge, if it has room.
+  cut <- at < limits[1] & c(at[-1], Inf) > limits[1]
+  at[cut] <- limits[1]
+  shown <- which(at >= limits[1] & at <= limits[2])
+  if (length(shown) > 1 && diff(at[shown[1:2]]) < 0.04 * diff(limits)) {
+    shown <- shown[-1]
+  }
+  list(at = at[shown], label = label[shown])
 }
 
 # As in "events in a day".

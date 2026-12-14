@@ -196,3 +196,66 @@ test_that("days and weeks are drawn", {
   expect_equal(x_limits(r, "activity"), c(14.5, 28.5))
   expect_match(plot(r)$labels$caption, "events in half an hour")
 })
+
+long_view <- function(view, known_until = as.Date("2040-01-01"), data = NULL) {
+  rhythm(data %||% counts(), view, known_until = known_until, tz = "UTC")
+}
+
+test_that("quarters and years are drawn", {
+  skip_if_not_installed("lubridate")
+  range <- lubridate::interval(as.Date("2026-11-20"), as.Date("2029-02-10"))
+  plain <- counts()[c("time", "activity")]
+  for (view in list("2026-Q4", "2026", range)) {
+    for (data in list(counts(), plain, plain[0, ])) {
+      r <- long_view(view, as.Date("2026-12-15"), data)
+      for (volume in c("heat", "size")) {
+        for (extent in c("period", "activity")) {
+          plot <- plot(r, volume = volume, extent = extent)
+          expect_no_warning(drawn(plot))
+        }
+      }
+    }
+  }
+  expect_match(plot(long_view("2026"))$labels$caption, "events in a week")
+})
+
+test_that("months start where they do, also in the middle of a week", {
+  # 1 October 2026 is a Thursday, and 1 November a Sunday.
+  marks <- marks_of(long_view("2026-Q4"))
+  expect_equal(marks$major, 0.5 + c(3, 34, 64) / 7)
+  # No line at the edge: 1 January 2018 is a Monday.
+  expect_length(marks_of(long_view("2018"))$major, 11)
+})
+
+test_that("what is known stops on the right day of a week", {
+  limit <- function(...) marks_of(long_view("2026-Q4", ...))$limit
+  # Monday 5 October starts the second week.
+  expect_equal(limit(as.Date("2026-12-15")), 0.5 + (3 + 76) / 7)
+  expect_equal(limit(as.Date("2026-12-31")), 14.5)
+  marks <- marks_of(long_view("2026-Q4", as.Date("2026-12-15")))
+  expect_equal(marks$bands$right, c(marks$limit, 14.5))
+  none <- marks_of(long_view("2026-Q4", as.Date("2026-09-01"), counts()[0, ]))
+  expect_equal(none$limit, 0.5)
+  expect_false(any(none$bands$known))
+})
+
+test_that("months are named, and January is the year in a range of several", {
+  view <- function(first, last) {
+    new_view("range", as.Date(first), as.Date(last), "week")
+  }
+  labels <- function(view, limits = c(0.5, Inf)) month_axis(view, limits)$label
+  withr::local_locale(LC_TIME = "C")
+  expect_equal(labels(read_view("2026", "UTC"), c(0.5, 53.5)), month.abb)
+  expect_equal(
+    labels(view("2026-11-02", "2027-02-10"), c(0.5, 15.5)),
+    c("Nov", "Dec", "2027", "Feb")
+  )
+  # A month with one day left has no room for its name.
+  expect_equal(labels(view("2026-11-30", "2027-01-10"), c(0.5, 7.5))[1], "Dec")
+  expect_length(month_starts(view("2026-01-01", "2028-12-31")), 12)
+  expect_length(month_starts(view("2020-01-01", "2029-12-31")), 10)
+  # Cut on the left, the month is written at the edge.
+  cut <- month_axis(read_view("2026", "UTC"), c(47.5, 52.5))
+  expect_equal(cut$at[1], 47.5)
+  expect_equal(cut$label, c("Nov", "Dec"))
+})

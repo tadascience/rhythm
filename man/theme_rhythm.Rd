@@ -26,6 +26,7 @@ The theme has elements of its own, for what is behind the data:
 \code{rhythm.band.unknown} and \code{rhythm.band.unknown.alternate}, for the days
 about which nothing is known yet. They are made with
 \code{\link[ggplot2:element]{ggplot2::element_rect()}}.
+With a dot per half hour, or per week, all bands are alternate ones.
 \item \code{rhythm.line.row} and \code{rhythm.line.week}, and the same followed by
 \code{.unknown}; \code{rhythm.line.slot}, between days; and \code{rhythm.line.limit}, after
 the last day known. They are made with \code{\link[ggplot2:element]{ggplot2::element_line()}}.
