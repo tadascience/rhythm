@@ -56,6 +56,7 @@ test_that("days are those of the time zone", {
   )
   paris <- ada("2026-12-11", what = "commit", tz = "Europe/Paris")
   expect_equal(format(paris$time), "2026-12-11 00:15:00")
+  expect_equal(attr(paris$time, "tzone"), "Europe/Paris")
   utc <- ada("2026-12-11", what = "commit")
   expect_equal(format(utc$time), "2026-12-11 23:15:00")
 })
