@@ -23,11 +23,12 @@
 #' with both ends included. A dot is then half an hour for a single day, a day
 #' up to 31 days, and a week beyond.
 #'
-#' Quarters, years, and ranges of more than 31 days are not prepared yet.
+#' Weeks start on Monday. The first and last weeks of a quarter or a year are
+#' often cut by its edges: their dots only count the days that are in the period.
 #'
 #' @section Ribbons:
-#' A ribbon joins the dots of consecutive days. In a month, or a range, it also
-#' goes over a weekend without activity. In a day, it joins consecutive half
+#' A ribbon joins the dots of consecutive days, or weeks. In a month, or a range
+#' of up to 31 days, it also goes over a weekend without activity. In a day, it joins consecutive half
 #' hours, and goes over an empty one.
 #'
 #' @section Known and unknown:
@@ -35,7 +36,8 @@
 #' after `known_until` are `"unknown"`, or `"future"` when they have not
 #' started. The day that `known_until` falls in is `"partial"`, unless
 #' `known_until` is a date, which includes the whole day. In a daily view, the
-#' same is said of half hours.
+#' same is said of half hours. With a dot per week, the week that `known_until`
+#' falls in is `"partial"`, unless its last day is known.
 #'
 #' @param data A data frame with a row per event, and the columns:
 #'   - `time`: a date, or a date and time (`POSIXct`);
@@ -87,12 +89,6 @@ rhythm <- function(
 ) {
   check_tz(tz)
   view <- read_view(view, tz)
-  if (view$unit == "week") {
-    cli::cli_abort(
-      "Views with a dot per {view$unit} are not prepared yet.",
-      class = "rhythm_error_view"
-    )
-  }
   check_count(count, data)
   known_until <- check_known_until(known_until)
   counted <- !is.null(count) || any(c("count", "type") %in% names(data))
@@ -110,11 +106,12 @@ rhythm <- function(
   check_known(data, known_until, tz)
 
   slots <- make_slots(view, known_until, tz)
-  data$at <- if (view$unit == "day") {
-    as.integer(data$day - view$first) + 1L
-  } else {
-    half_hour(data$time, tz)
-  }
+  data$at <- switch(
+    view$unit,
+    "half-hour" = half_hour(data$time, tz),
+    day = as.integer(data$day - view$first) + 1L,
+    week = week_of(data$day, view$first)
+  )
   rows <- order_rows(data)
   dots <- make_dots(data, rows, count)
   joined <- join_dots(dots, slots, view$bridge)
@@ -158,11 +155,12 @@ local_day <- function(time, tz) {
 # The moments of the period. `alternate`, `major` and `minor` are for the
 # background: a paler band, and the lines before a moment.
 make_slots <- function(view, known_until, tz) {
-  slots <- if (view$unit == "day") {
-    day_slots(view, known_until, tz)
-  } else {
-    half_hour_slots(view, known_until, tz)
-  }
+  slots <- switch(
+    view$unit,
+    "half-hour" = half_hour_slots(view, known_until, tz),
+    day = day_slots(view, known_until, tz),
+    week = week_slots(view, known_until, tz)
+  )
   slots$status <- factor(
     slots$status,
     c("known", "partial", "unknown", "future")
@@ -187,6 +185,44 @@ day_slots <- function(view, known_until, tz) {
     status = status,
     alternate = is_weekend(start),
     major = days_since_monday(start) == 0L,
+    minor = at > 1L
+  )
+}
+
+# Which week a day is in, from 1 for the one of the first day.
+week_of <- function(day, first) {
+  as.integer(day - monday_of(first)) %/% 7L + 1L
+}
+
+monday_of <- function(day) day - days_since_monday(day)
+
+# A week starts on Monday, or with the period when that is later.
+week_slots <- function(view, known_until, tz) {
+  mondays <- seq(monday_of(view$first), view$last, by = "week")
+  start <- pmax(mondays, view$first)
+  end <- pmin(mondays + 6, view$last)
+  last_known <- local_day(known_until, tz)
+  over <- if (inherits(known_until, "Date")) {
+    end <= last_known
+  } else {
+    end < last_known
+  }
+  status <- ifelse(
+    over,
+    "known",
+    ifelse(start <= last_known, "partial", "unknown")
+  )
+  today <- as.Date(current_time(), tz = tz)
+  status[status == "unknown" & start > today] <- "future"
+  at <- seq_along(start)
+  data.frame(
+    at = at,
+    start = start,
+    weekend = FALSE,
+    status = status,
+    alternate = TRUE,
+    # Months start within weeks: their lines are placed when it is drawn.
+    major = FALSE,
     minor = at > 1L
   )
 }
@@ -234,14 +270,18 @@ half_hour <- function(time, tz) {
 order_rows <- function(data) {
   activity <- unique(data$activity)
   group <- data$group[match(activity, data$activity)]
-  first <- vapply(
-    activity,
-    function(name) min(data$at[data$activity == name]),
-    integer(1)
-  )
+  first <- function(when) {
+    vapply(
+      activity,
+      function(name) min(as.numeric(when[data$activity == name])),
+      numeric(1)
+    )
+  }
   by <- order(
     as.integer(group),
-    first,
+    first(data$at),
+    # Activities that start in the same week.
+    first(data$day),
     tolower(activity),
     activity,
     method = "radix"

@@ -9,6 +9,7 @@
 #'   `rhythm.band.unknown` and `rhythm.band.unknown.alternate`, for the days
 #'   about which nothing is known yet. They are made with
 #'   [ggplot2::element_rect()].
+#'   With a dot per half hour, or per week, all bands are alternate ones.
 #' - `rhythm.line.row` and `rhythm.line.week`, and the same followed by
 #'   `.unknown`; `rhythm.line.slot`, between days; and `rhythm.line.limit`, after
 #'   the last day known. They are made with [ggplot2::element_line()].

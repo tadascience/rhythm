@@ -150,10 +150,6 @@ test_that("data is checked", {
   expect_error(month(december(NA)), class = "rhythm_error_data")
 })
 
-test_that("views that are not prepared yet say so", {
-  expect_error(month(december(1), view = "2026"), "not prepared yet")
-})
-
 test_that("a rhythm is printed", {
   expect_snapshot(month(december(c(2, 3), c("a", "b"))))
 })
@@ -232,4 +228,78 @@ test_that("a week does not join its weekend to anything", {
   r <- month(december(c(7, 8, 11, 13)), view = "2026-W50")
   expect_equal(nrow(r$slots), 7)
   expect_equal(spans(r), list(c(1, 2), c(5, 5), c(7, 7)))
+})
+
+# A dot on each of these days.
+on <- function(...) data.frame(time = as.Date(c(...)), activity = "a")
+
+long <- function(data, view, known_until = as.Date("2040-01-01"), ...) {
+  rhythm(data, view, known_until = known_until, tz = "UTC", ...)
+}
+
+test_that("a quarter has a dot per active week, from Monday", {
+  # 2026-W50 goes from 7 to 13 December.
+  r <- long(on("2026-12-07", "2026-12-13", "2026-12-14"), "2026-Q4")
+  expect_equal(r$slots$start[r$dots$at], as.Date(c("2026-12-07", "2026-12-14")))
+  expect_equal(nrow(r$slots), 14)
+  expect_equal(spans(r), list(c(11, 12)))
+  apart <- long(on("2026-12-01", "2026-12-14"), "2026-Q4")
+  expect_equal(nrow(apart$ribbons), 2)
+})
+
+test_that("weeks cut by the edges only count what is in the period", {
+  # Thursday 1 October 2026 and Thursday 31 December 2026.
+  days <- on("2026-09-30", "2026-10-01", "2026-12-31", "2027-01-01")
+  r <- long(cbind(days, count = c(100, 1, 2, 100)), "2026-Q4")
+  expect_equal(r$dots$at, c(1, 14))
+  expect_equal(r$dots$count, c(1, 2))
+  expect_equal(r$slots$start[1:2], as.Date(c("2026-10-01", "2026-10-05")))
+})
+
+test_that("years start on any day, and have 53 or 54 weeks", {
+  # 2018 starts on a Monday, and the next ones cover the other days.
+  # 2012 is a leap year that starts on a Sunday.
+  years <- c(2018, 2019, 2020, 2021, 2022, 2023, 2026, 2012, 2028)
+  for (year in years) {
+    first <- as.Date(paste0(year, "-01-01"))
+    last <- as.Date(paste0(year, "-12-31"))
+    days <- seq(first, last, by = "day")
+    r <- long(
+      data.frame(time = days, activity = "a", count = 1),
+      as.character(year)
+    )
+    weeks <- unique(format(days - days_since_monday(days)))
+    expect_equal(r$dots$at, seq_along(weeks))
+    expect_equal(nrow(r$slots), length(weeks))
+    expect_equal(sum(r$dots$count), length(days))
+    expect_equal(r$slots$start[1], first)
+  }
+  expect_equal(nrow(long(on("2012-01-01"), "2012")$slots), 54)
+})
+
+test_that("a week in progress is partly known", {
+  local_now()
+  status <- function(known_until) {
+    r <- long(on("2026-12-01"), "2026-Q4", known_until)
+    as.character(r$slots$status[11:13])
+  }
+  expect_equal(status(NULL), c("known", "partial", "future"))
+  expect_equal(status(as.Date("2026-12-13")), c("known", "unknown", "future"))
+  expect_equal(status(as.Date("2026-12-12")), c("partial", "unknown", "future"))
+  # A Sunday that is not over.
+  sunday <- as.POSIXct("2026-12-13 20:00:00", tz = "UTC")
+  expect_equal(status(sunday), c("partial", "unknown", "future"))
+})
+
+test_that("activities that start in the same week are ordered by day", {
+  data <- cbind(on("2026-12-09", "2026-12-08")[1], activity = c("a", "b"))
+  expect_equal(long(data, "2026")$rows$activity, c("b", "a"))
+})
+
+test_that("a long range has a dot per week", {
+  skip_if_not_installed("lubridate")
+  view <- lubridate::interval(as.Date("2026-11-30"), as.Date("2027-01-10"))
+  r <- long(on("2026-12-31", "2027-01-01", "2027-01-04"), view)
+  expect_equal(nrow(r$slots), 6)
+  expect_equal(r$dots$at, c(5, 6))
 })

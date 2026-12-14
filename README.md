@@ -8,8 +8,8 @@ activity, a dot for each moment it was active, and a ribbon where it
 went on. The darker the ribbon, the more happened.
 
 It is descriptive, not prescriptive. It shows how activity is spread
-over a day, a week or a month. It has no scores, no goals and no opinion
-on what a good rhythm is.
+over a day, a week, a month, a quarter or a year. It has no scores, no
+goals and no opinion on what a good rhythm is.
 
 ## Installation
 
@@ -102,8 +102,9 @@ plot(december)
 
 ## Views and themes
 
-The view can also be a week (`"2026-W50"`), or relative to now:
-`"today"`, `"yesterday"`, `"this week"`, `"last month"`.
+The view can also be a week (`"2026-W50"`), a quarter (`"2026-Q4"`) or a
+year (`"2026"`), or relative to now: `"today"`, `"yesterday"`,
+`"this week"`, `"last month"`. In a quarter or a year, a dot is a week.
 
 Graphs are ggplot2 graphs, and the theme works as any other:
 

@@ -84,13 +84,14 @@ A \code{Date} is that day. An interval made with lubridate is any other range,
 with both ends included. A dot is then half an hour for a single day, a day
 up to 31 days, and a week beyond.
 
-Quarters, years, and ranges of more than 31 days are not prepared yet.
+Weeks start on Monday. The first and last weeks of a quarter or a year are
+often cut by its edges: their dots only count the days that are in the period.
 }
 
 \section{Ribbons}{
 
-A ribbon joins the dots of consecutive days. In a month, or a range, it also
-goes over a weekend without activity. In a day, it joins consecutive half
+A ribbon joins the dots of consecutive days, or weeks. In a month, or a range
+of up to 31 days, it also goes over a weekend without activity. In a day, it joins consecutive half
 hours, and goes over an empty one.
 }
 
@@ -100,7 +101,8 @@ A day without activity is not a day about which nothing is known yet. Days
 after \code{known_until} are \code{"unknown"}, or \code{"future"} when they have not
 started. The day that \code{known_until} falls in is \code{"partial"}, unless
 \code{known_until} is a date, which includes the whole day. In a daily view, the
-same is said of half hours.
+same is said of half hours. With a dot per week, the week that \code{known_until}
+falls in is \code{"partial"}, unless its last day is known.
 }
 
 \examples{
