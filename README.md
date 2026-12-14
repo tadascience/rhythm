@@ -1,4 +1,4 @@
-# rhythm
+# rhythm <img src="man/figures/logo.svg" align="right" height="139" alt="" />
 
 rhythm is an R package that draws when things happened: a row per activity, a
 dot for each moment it was active, and a ribbon where it went on.
