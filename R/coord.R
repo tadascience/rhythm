@@ -32,7 +32,18 @@ coord_rhythm <- function(slots, rows, size) {
   )
 }
 
+# The bottom and top of each group of rows: there is a space between two groups,
+# and the background does not go over it.
+row_blocks <- function(rows) {
+  first <- c(TRUE, diff(rows) < -1.001)
+  last <- c(first[-1], TRUE)
+  data.frame(bottom = rows[last] - 0.45, top = rows[first] + 0.45)
+}
+
 background <- function(slots, rows, x, y, theme) {
+  blocks <- if (length(rows)) row_blocks(rows)
+  bottom <- if (is.null(blocks)) 0 else y(blocks$bottom)
+  top <- if (is.null(blocks)) 1 else y(blocks$top)
   known <- slots$status %in% c("known", "partial")
   limit <- sum(known) + 0.5
   last <- nrow(slots) + 0.5
@@ -46,8 +57,10 @@ background <- function(slots, rows, x, y, theme) {
     ggplot2::element_render(
       theme,
       name,
-      x = x(at),
-      width = x(1) - x(0)
+      x = rep(x(at), length(top)),
+      y = rep((bottom + top) / 2, each = length(at)),
+      width = x(1) - x(0),
+      height = rep(top - bottom, each = length(at))
     )
   })
   vertical <- function(name, at) {
@@ -55,9 +68,9 @@ background <- function(slots, rows, x, y, theme) {
       ggplot2::element_render(
         theme,
         name,
-        x = rep(x(at), each = 2),
-        y = rep(c(0, 1), length(at)),
-        id.lengths = rep(2, length(at))
+        x = rep(rep(x(at), each = 2), length(top)),
+        y = as.vector(apply(rbind(bottom, top), 2, rep, length(at))),
+        id.lengths = rep(2, length(at) * length(top))
       )
     }
   }
