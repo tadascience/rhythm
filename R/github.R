@@ -120,8 +120,10 @@ github_activity <- function(
       events$repo
     ),
   ]
+  # Before R 4.3, as.POSIXct() ignores `tz` for what is already a time.
+  attr(events$time, "tzone") <- tz
   data.frame(
-    time = as.POSIXct(events$time, tz = tz),
+    time = events$time,
     activity = events[[rows]],
     type = events$type,
     repo = events$repo,
