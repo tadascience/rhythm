@@ -16,11 +16,17 @@ Depends:
     R (>= 4.1.0)
 Imports:
     cli,
+    ggplot2 (>= 3.5.0),
+    ggtext,
+    grDevices,
+    grid,
     rlang (>= 1.1.0),
+    stats,
     utils
 Suggests:
     lubridate,
-    testthat (>= 3.2.0)
+    testthat (>= 3.2.0),
+    withr
 Config/testthat/edition: 3
 Encoding: UTF-8
 Language: en-GB

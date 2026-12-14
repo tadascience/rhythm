@@ -2,5 +2,5 @@
 #' @aliases rhythm-package
 "_PACKAGE"
 
-#' @importFrom rlang %||%
+#' @importFrom rlang %||% .data
 NULL

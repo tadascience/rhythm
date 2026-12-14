@@ -1,0 +1,135 @@
+drawn <- function(plot) {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  grob <- ggplot2::ggplotGrob(plot)
+  grid::grid.draw(grob)
+  invisible(grob)
+}
+
+counts <- function() {
+  data.frame(
+    time = as.Date("2026-12-01") + c(1, 2, 3, 6, 9, 3),
+    activity = c(rep("ada/engine", 5), "ada/notes"),
+    count = c(1, 5, 60, 2, 1, 3)
+  )
+}
+
+grouped <- function(...) {
+  month(
+    counts(),
+    known_until = as.Date("2026-12-13"),
+    groups = list(Engines = "ada/engine", Writing = "ada/notes"),
+    ...
+  )
+}
+
+test_that("every kind of graph is drawn, without a warning", {
+  plain <- counts()[c("time", "activity")]
+  for (r in list(grouped(), month(counts()), month(plain))) {
+    for (volume in c("heat", "size")) {
+      for (extent in c("period", "activity")) {
+        plot <- plot_rhythm(r, volume = volume, extent = extent)
+        expect_s3_class(plot, "ggplot")
+        expect_no_warning(drawn(plot))
+      }
+    }
+  }
+})
+
+test_that("periods with little in them are drawn", {
+  for (data in list(counts()[0, ], counts()[1, ], december(1))) {
+    expect_no_warning(drawn(plot_rhythm(month(data))))
+  }
+  none <- transform(counts(), type = "x")
+  expect_no_warning(drawn(plot_rhythm(month(none, count = c(x = "presence")))))
+})
+
+test_that("groups are apart in a heat scale only", {
+  r <- grouped()
+  expect_equal(plot_rhythm(r)$coordinates$rows, c(2.35, 1))
+  expect_equal(plot_rhythm(r, volume = "size")$coordinates$rows, c(2, 1))
+})
+
+test_that("ribbons fade where they bridge a weekend", {
+  dots <- data.frame(
+    at = c(4, 7),
+    y = 1,
+    group = "all",
+    heat = c(1, 0.5),
+    ribbon = 1
+  )
+  ribbon <- heat_ribbons(dots)
+  expect_equal(range(ribbon$x, ribbon$xend), c(4, 7))
+  expect_true(all(ribbon$heat[ribbon$x >= 5 & ribbon$x < 6] == 0))
+  expect_gt(ribbon$heat[1], 0.9)
+})
+
+test_that("a quiet period is not drawn as a busy one", {
+  expect_lt(heat_of(1, 1), 0.5)
+  expect_equal(heat_of(500, 500), 1)
+})
+
+test_that("the extent changes the axis only", {
+  r <- grouped()
+  expect_equal(x_limits(r, "period"), c(0.5, 31.5))
+  expect_equal(x_limits(r, "activity"), c(0.5, 11.5))
+  late <- month(december(c(30, 31)))
+  expect_equal(x_limits(late, "activity"), c(28.5, 31.5))
+})
+
+test_that("names are text, not markup", {
+  expect_equal(
+    row_labels(c("ada/engine", "a/b/c", "plain", "end/"), "/"),
+    c(
+      '<span style="color: #727A84;">ada/</span><strong>engine</strong>',
+      '<span style="color: #727A84;">a/b/</span><strong>c</strong>',
+      "<strong>plain</strong>",
+      "<strong>end/</strong>"
+    )
+  )
+  expect_equal(row_labels("a/b", NULL), "<strong>a/b</strong>")
+  expect_equal(as_text("a<b>"), "a&#60;b&#62;")
+  odd <- c("**bold** <c> & _x_", "<img src='x'>", "# 1. title", "café [a](b)")
+  expect_no_warning(drawn(plot_rhythm(month(december(1:4, odd)))))
+})
+
+test_that("the caption says what the colours mean", {
+  expect_equal(
+    plot_rhythm(grouped())$labels$caption,
+    "The darker, the more events in a day: from 1 to 60."
+  )
+  expect_null(plot_rhythm(grouped(), caption = NULL)$labels$caption)
+  expect_null(plot_rhythm(grouped(), volume = "size")$labels$caption)
+})
+
+test_that("the theme changes what is behind the data", {
+  fill <- function(plot, name) {
+    ggplot2::calc_element(name, ggplot2::ggplot_build(plot)$plot$theme)$fill
+  }
+  p <- plot_rhythm(grouped())
+  expect_equal(fill(p, "rhythm.band"), "#FAE7EE")
+  blue <- p + theme_rhythm(accent = "#315CB2")
+  expect_equal(fill(blue, "rhythm.band"), tint("#315CB2", 0.24))
+  one <- p +
+    ggplot2::theme(rhythm.band = ggplot2::element_rect(fill = "grey95"))
+  expect_equal(fill(one, "rhythm.band"), "grey95")
+  expect_equal(fill(one, "rhythm.band.unknown"), "#FDF8FA")
+  expect_no_warning(drawn(one))
+  # Another complete theme has no such element, and the defaults are used.
+  expect_no_warning(drawn(p + ggplot2::theme_minimal()))
+})
+
+test_that("a graph is saved with a height that suits its rows", {
+  file <- withr::local_tempfile(fileext = ".png")
+  expect_equal(save_rhythm(plot_rhythm(grouped()), file, dpi = 20), file)
+  expect_gt(file.size(file), 500)
+  expect_error(save_rhythm(ggplot2::ggplot(), file), "plot_rhythm")
+})
+
+test_that("arguments are checked", {
+  expect_error(plot_rhythm(1), "rhythm")
+  for (lightness in list(39, 81, "62", NA_real_, c(50, 60))) {
+    expect_error(plot_rhythm(grouped(), lightness = lightness), "lightness")
+  }
+  expect_error(plot_rhythm(grouped(), volume = "loud"), "heat")
+})
