@@ -87,6 +87,18 @@ plot_rhythm(december)
 
 <img src="man/figures/README-month-1.png" alt="Activity from 1 to 14 December 2026, with a row per repository. The rest of the month is paler." width="100%" />
 
+## From GitHub
+
+`github_activity()` will collect this data for anybody, or for several
+people. It is [not written
+yet](https://github.com/tadascience/rhythm/issues/6), and this is what
+it should look like:
+
+``` r
+activity <- github_activity("octocat", view = "this month")
+plot_rhythm(rhythm(activity, view = "this month"))
+```
+
 ## Views and themes
 
 The view can also be a week (`"2026-W50"`), or relative to now:
