@@ -23,17 +23,19 @@
 #' with both ends included. A dot is then half an hour for a single day, a day
 #' up to 31 days, and a week beyond.
 #'
-#' Only views with a dot per day are prepared for now.
+#' Quarters, years, and ranges of more than 31 days are not prepared yet.
 #'
 #' @section Ribbons:
 #' A ribbon joins the dots of consecutive days. In a month, or a range, it also
-#' goes over a weekend without activity.
+#' goes over a weekend without activity. In a day, it joins consecutive half
+#' hours, and goes over an empty one.
 #'
 #' @section Known and unknown:
 #' A day without activity is not a day about which nothing is known yet. Days
 #' after `known_until` are `"unknown"`, or `"future"` when they have not
 #' started. The day that `known_until` falls in is `"partial"`, unless
-#' `known_until` is a date, which includes the whole day.
+#' `known_until` is a date, which includes the whole day. In a daily view, the
+#' same is said of half hours.
 #'
 #' @param data A data frame with a row per event, and the columns:
 #'   - `time`: a date, or a date and time (`POSIXct`);
@@ -57,8 +59,9 @@
 #'   [OlsonNames()].
 #' @return An object of class `rhythm`, a list with:
 #'   - `view`: the period, as `kind`, `first`, `last`, `unit` and `bridge`;
-#'   - `slots`: a row per moment of the period, with its position `at`, the date
-#'     it `start`s on, if it is in a `weekend`, and its `status`;
+#'   - `slots`: a row per moment of the period, with its position `at`, when it
+#'     `start`s (a date, or a time such as `"09:30"`), if it is in a `weekend`,
+#'     its `status`, and how its background is drawn;
 #'   - `rows`: the activities, from top to bottom, with their `group`;
 #'   - `dots`: the active moments, with their `row`, their position `at`, their
 #'     `count`, and the `ribbon` they are in. `count` is `NA` when the data has
@@ -84,7 +87,7 @@ rhythm <- function(
 ) {
   check_tz(tz)
   view <- read_view(view, tz)
-  if (view$unit != "day") {
+  if (view$unit == "week") {
     cli::cli_abort(
       "Views with a dot per {view$unit} are not prepared yet.",
       class = "rhythm_error_view"
@@ -94,14 +97,24 @@ rhythm <- function(
   known_until <- check_known_until(known_until)
   counted <- !is.null(count) || any(c("count", "type") %in% names(data))
   data <- check_data(data)
+  if (view$unit == "half-hour" && inherits(data$time, "Date")) {
+    abort_data(
+      "A daily view needs the time of day, and {.field time} has dates only.",
+      rlang::current_env()
+    )
+  }
   data$group <- find_groups(data, groups)
 
   data$day <- local_day(data$time, tz)
   data <- data[data$day >= view$first & data$day <= view$last, ]
   check_known(data, known_until, tz)
 
-  slots <- day_slots(view, known_until, tz)
-  data$at <- as.integer(data$day - view$first) + 1L
+  slots <- make_slots(view, known_until, tz)
+  data$at <- if (view$unit == "day") {
+    as.integer(data$day - view$first) + 1L
+  } else {
+    half_hour(data$time, tz)
+  }
   rows <- order_rows(data)
   dots <- make_dots(data, rows, count)
   joined <- join_dots(dots, slots, view$bridge)
@@ -142,6 +155,21 @@ local_day <- function(time, tz) {
   as.Date(time, tz = tz)
 }
 
+# The moments of the period. `alternate`, `major` and `minor` are for the
+# background: a paler band, and the lines before a moment.
+make_slots <- function(view, known_until, tz) {
+  slots <- if (view$unit == "day") {
+    day_slots(view, known_until, tz)
+  } else {
+    half_hour_slots(view, known_until, tz)
+  }
+  slots$status <- factor(
+    slots$status,
+    c("known", "partial", "unknown", "future")
+  )
+  slots
+}
+
 day_slots <- function(view, known_until, tz) {
   start <- seq(view$first, view$last, by = "day")
   last_known <- local_day(known_until, tz)
@@ -151,12 +179,54 @@ day_slots <- function(view, known_until, tz) {
   }
   today <- as.Date(current_time(), tz = tz)
   status[status == "unknown" & start > today] <- "future"
+  at <- seq_along(start)
   data.frame(
-    at = seq_along(start),
+    at = at,
     start = start,
     weekend = is_weekend(start),
-    status = factor(status, c("known", "partial", "unknown", "future"))
+    status = status,
+    alternate = is_weekend(start),
+    major = days_since_monday(start) == 0L,
+    minor = at > 1L
   )
+}
+
+# A day has 48 half hours on the clock, also when clocks change: then, one of
+# them happens twice, or never.
+half_hour_slots <- function(view, known_until, tz) {
+  at <- seq_len(48)
+  # The half hour that a moment is in, before 1 or after 48 on another day.
+  position <- function(time) {
+    day <- as.integer(local_day(time, tz) - view$first)
+    half_hour(time, tz) + 48L * day
+  }
+  status <- if (inherits(known_until, "Date")) {
+    rep(if (known_until >= view$first) "known" else "unknown", 48)
+  } else {
+    now_known <- position(known_until)
+    ifelse(
+      at < now_known,
+      "known",
+      ifelse(at > now_known, "unknown", "partial")
+    )
+  }
+  status[status == "unknown" & at > position(current_time())] <- "future"
+  minutes <- (at - 1L) * 30L
+  data.frame(
+    at = at,
+    start = sprintf("%02d:%02d", minutes %/% 60L, minutes %% 60L),
+    weekend = is_weekend(view$first),
+    status = status,
+    alternate = TRUE,
+    major = at == 25L,
+    minor = at > 1L & at %% 2L == 1L
+  )
+}
+
+# From 1 at midnight to 48, as a clock in the time zone says.
+half_hour <- function(time, tz) {
+  clock <- as.POSIXlt(time, tz = tz)
+  clock$hour * 2L + clock$min %/% 30L + 1L
 }
 
 # From top to bottom: by group, then by first activity, then by name. Names are
@@ -217,13 +287,15 @@ count_events <- function(events, count) {
 join_dots <- function(dots, slots, bridge) {
   n <- nrow(dots)
   bridged <- if (bridge == "weekend") slots$weekend else rep(FALSE, nrow(slots))
+  furthest <- if (bridge == "half-hour") 2L else 1L
   # How many moments that end a ribbon there are, up to each one.
   solid <- cumsum(!bridged)
   starts <- rep(TRUE, n)
   if (n > 1L) {
     from <- dots$at[-n]
     to <- dots$at[-1]
-    nothing_between <- to - from == 1L | solid[pmax(to - 1L, 1L)] == solid[from]
+    nothing_between <- to - from <= furthest |
+      solid[pmax(to - 1L, 1L)] == solid[from]
     starts[-1] <- dots$row[-1] != dots$row[-n] | !nothing_between
   }
   dots$ribbon <- cumsum(starts)

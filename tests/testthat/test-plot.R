@@ -161,3 +161,27 @@ test_that("arguments are checked", {
   }
   expect_error(plot_rhythm(grouped(), volume = "loud"), "heat")
 })
+
+test_that("days and weeks are drawn", {
+  day <- data.frame(
+    time = as.POSIXct("2026-12-11 08:10:00", tz = "UTC") + c(0, 40, 300) * 60,
+    activity = c("ada/engine", "ada/engine", "ada/notes"),
+    count = c(1, 20, 3)
+  )
+  for (data in list(day, day[c("time", "activity")])) {
+    for (view in c("2026-12-11", "2026-W50")) {
+      r <- month(data, view = view)
+      for (volume in c("heat", "size")) {
+        for (extent in c("period", "activity")) {
+          plot <- plot_rhythm(r, volume = volume, extent = extent)
+          expect_no_warning(drawn(plot))
+        }
+      }
+    }
+  }
+  r <- month(day, view = "2026-12-11")
+  expect_equal(x_limits(r, "period"), c(0.5, 48.5))
+  # From 07:00 to 14:00: the dots are at 08:00, 08:30 and 13:00.
+  expect_equal(x_limits(r, "activity"), c(14.5, 28.5))
+  expect_match(plot_rhythm(r)$labels$caption, "events in half an hour")
+})

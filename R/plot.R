@@ -88,8 +88,10 @@ plot_rhythm <- function(
   }
   fill <- if (grouped) colours else c(all = colours)
 
+  limits <- x_limits(x, extent)
+  axis <- x_axis(x, limits)
   layers <- if (heat) {
-    heat_layers(x, dots, fill)
+    heat_layers(x, dots, fill, diff(limits))
   } else {
     dot_layers(x, dots, fill, counted)
   }
@@ -108,9 +110,9 @@ plot_rhythm <- function(
       }
     ) +
     ggplot2::scale_x_continuous(
-      breaks = x$slots$at,
-      labels = format(x$slots$start, "%d"),
-      limits = x_limits(x, extent),
+      breaks = axis$at,
+      labels = axis$label,
+      limits = limits,
       expand = ggplot2::expansion(0),
       position = "top",
       oob = function(x, ...) x
@@ -123,7 +125,11 @@ plot_rhythm <- function(
     ) +
     coord_rhythm(x$slots, height, size) +
     ggplot2::labs(caption = caption) +
-    theme_rhythm()
+    theme_rhythm() +
+    # The last hour is written across the edge.
+    if (x$view$unit == "half-hour") {
+      ggplot2::theme(plot.margin = ggplot2::margin(6, 24, 6, 8))
+    }
 }
 
 #' @param plot A graph made by `plot_rhythm()`.
@@ -181,7 +187,34 @@ x_limits <- function(x, extent) {
   if (extent == "period" || !nrow(x$dots)) {
     return(c(0.5, n + 0.5))
   }
-  c(max(min(x$dots$at) - 1, 1) - 0.5, min(max(x$dots$at) + 1, n) + 0.5)
+  first <- max(min(x$dots$at) - 1, 1)
+  last <- min(max(x$dots$at) + 1, n)
+  if (x$view$unit == "half-hour") {
+    # Whole hours.
+    first <- first - (first + 1) %% 2
+    last <- last + last %% 2
+  }
+  c(first - 0.5, last + 0.5)
+}
+
+x_axis <- function(x, limits) {
+  if (x$view$unit == "half-hour") {
+    # Every hour when there are few, and every two hours otherwise.
+    hours <- seq(0, 24, by = if (diff(limits) > 24) 2 else 1)
+    return(list(at = 2 * hours + 0.5, label = sprintf("%02d:00", hours)))
+  }
+  list(
+    at = x$slots$at,
+    label = format(
+      x$slots$start,
+      if (x$view$kind == "weekly") "%a %d" else "%d"
+    )
+  )
+}
+
+# As in "events in a day".
+in_unit <- function(unit) {
+  if (unit == "half-hour") "half an hour" else paste("a", unit)
 }
 
 # Markdown, in which the names are only text.
@@ -235,7 +268,7 @@ as_text <- function(text) {
 
 heat_caption <- function(x) {
   range <- format(range(x$dots$count), trim = TRUE, big.mark = ",")
-  more <- sprintf("The darker, the more events in a %s", x$view$unit)
+  more <- paste("The darker, the more events in", in_unit(x$view$unit))
   if (range[1] == range[2]) {
     return(paste0(more, "."))
   }
@@ -246,11 +279,11 @@ heat_caption <- function(x) {
 # that a quiet period is not drawn as a busy one.
 heat_of <- function(count, most) log1p(count) / log1p(max(10, most))
 
-heat_layers <- function(x, dots, colours) {
+heat_layers <- function(x, dots, colours, width) {
   most <- max(dots$count)
   dots$heat <- heat_of(dots$count, most)
   dots$colour <- paint(dots$group, dots$heat, colours)
-  ribbons <- heat_ribbons(dots)
+  ribbons <- heat_ribbons(dots, width)
   ribbons$colour <- paint(ribbons$group, ribbons$heat, colours)
   ends <- dots[
     !duplicated(dots$ribbon) | !duplicated(dots$ribbon, fromLast = TRUE),
@@ -312,7 +345,10 @@ paint <- function(group, heat, colours) {
 
 # Ribbons cut in short pieces, each with its heat. Moments that a ribbon
 # bridges have none.
-heat_ribbons <- function(dots, pieces = 24) {
+# Pieces are narrow enough for the colours to look continuous, also when the
+# graph has few moments, and each is wide.
+heat_ribbons <- function(dots, width = 31) {
+  pieces <- max(24, ceiling(31 * 24 / width))
   cut <- lapply(split(dots, dots$ribbon), function(d) {
     if (nrow(d) < 2L) {
       return(NULL)
@@ -380,9 +416,18 @@ dot_layers <- function(x, dots, colours, counted) {
 
 sized_dots <- function(dots, unit) {
   most <- max(dots$count)
-  breaks <- c(1, 10, 50, 200)
-  breaks <- breaks[seq_len(max(2L, findInterval(most - 1, breaks) + 1L))]
-  breaks <- breaks[!is.na(breaks)]
+  if (unit == "half-hour") {
+    # The same sizes every day, unless a day is out of the ordinary.
+    breaks <- c(1, 5, 10)
+    range <- c(2, 6.5)
+    limits <- c(min(1, dots$count), max(10, most))
+  } else {
+    breaks <- c(1, 10, 50, 200)
+    breaks <- breaks[seq_len(max(2L, findInterval(most - 1, breaks) + 1L))]
+    breaks <- breaks[!is.na(breaks)]
+    range <- c(1.8, 6)
+    limits <- c(0, max(breaks, most))
+  }
   list(
     ggplot2::geom_point(
       data = dots,
@@ -392,10 +437,10 @@ sized_dots <- function(dots, unit) {
       stroke = 0.45
     ),
     ggplot2::scale_size(
-      name = paste("Events in a", unit),
-      range = c(1.8, 6),
+      name = paste("Events in", in_unit(unit)),
+      range = range,
       breaks = breaks,
-      limits = c(0, max(breaks, most)),
+      limits = limits,
       guide = ggplot2::guide_legend(
         override.aes = list(fill = "#727A84"),
         order = 2
