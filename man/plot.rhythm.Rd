@@ -71,8 +71,8 @@ to the other and is not data.
 
 Each group has a colour. Only its hue is used: all groups get the same
 \code{lightness}, and are equally vivid, so that the same count looks the same in
-each. Some hues look alike to colour-blind people, which is why there is a gap
-between groups.
+each. Some hues look alike to colour-blind people, which is why groups are
+apart.
 }
 
 \examples{

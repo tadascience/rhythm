@@ -50,6 +50,14 @@ test_that("groups are apart in a heat scale only", {
   expect_equal(plot(r, volume = "size")$coordinates$rows, c(2, 1))
 })
 
+test_that("the background has a panel per group", {
+  expect_equal(
+    row_blocks(c(4.35, 3.35, 2, 1)),
+    data.frame(bottom = c(2.9, 0.55), top = c(4.8, 2.45))
+  )
+  expect_equal(row_blocks(3:1), data.frame(bottom = 0.55, top = 3.45))
+})
+
 test_that("ribbons fade where they bridge a weekend", {
   dots <- data.frame(
     at = c(4, 7),
