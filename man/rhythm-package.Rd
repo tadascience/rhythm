@@ -5,7 +5,7 @@
 \alias{rhythm-package}
 \title{rhythm: Draw the Rhythm of Activity over Time}
 \description{
-Draws when activities happened, with a row per activity, a dot for each moment it was active, and a ribbon where it went on. Views cover a day, a week, a month, a quarter or a year. The graphs describe how activity is spread over time, and do not score it.
+Draws when activities happened, with a row per activity, a dot for each moment it was active, and a ribbon where it went on. Views cover a day, a week, a month, a quarter or a year. The graphs describe how activity is spread over time, and do not score it. Activity can be collected from 'GitHub'.
 }
 \seealso{
 Useful links:
