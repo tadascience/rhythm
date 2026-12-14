@@ -1,0 +1,110 @@
+---
+output: github_document
+---
+
+<!-- README.md is generated from README.Rmd. Please edit that file. -->
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.path = "man/figures/README-",
+  fig.width = 12.7,
+  dpi = 130,
+  out.width = "100%"
+)
+```
+
+# rhythm <img src="man/figures/logo.svg" align="right" height="139" alt="" />
+
+rhythm is an R package that draws when things happened: a row per activity, a
+dot for each moment it was active, and a ribbon where it went on. The darker
+the ribbon, the more happened.
+
+It is descriptive, not prescriptive. It shows how activity is spread over a
+day, a week or a month. It has no scores, no goals and no opinion on what a
+good rhythm is.
+
+## Installation
+
+rhythm is not on CRAN yet. Install it from GitHub with
+[pak](https://pak.r-lib.org):
+
+```{r, eval = FALSE}
+# install.packages("pak")
+pak::pak("tadascience/rhythm")
+```
+
+## Data
+
+All it needs is a data frame with a `time` and an `activity`. Here is the
+public activity of [romainfrancois](https://github.com/romainfrancois) on
+GitHub in December 2026, until the 14th at 11:48: commits, issues opened, and
+pull requests opened and merged.
+
+```{r, eval = FALSE}
+activity <- read.csv(
+  "https://raw.githubusercontent.com/tadascience/rhythm/main/data-raw/romainfrancois.csv"
+)
+activity$time <- as.POSIXct(activity$time, tz = "Europe/Paris")
+```
+
+```{r, include = FALSE}
+activity <- read.csv("data-raw/romainfrancois.csv")
+activity$time <- as.POSIXct(activity$time, tz = "Europe/Paris")
+```
+
+```{r}
+head(activity, 3)
+```
+
+Activities can be in groups, and each group has its colour. `*` stands for
+anything.
+
+```{r}
+library(rhythm)
+
+groups <- list(
+  "R kernel" = c("*/xeus-r", "tadascience/hera"),
+  "shi" = c("tadascience/shi", "tadascience/tada.shi"),
+  "Widgets" = c("jupyter-xeus/xeus", "tadascience/*widget*"),
+  "AI team" = paste0("tadascience/", c("colette", "rene", "team", "skills"))
+)
+```
+
+## A day
+
+Friday 11 December 2026, with a dot per active half hour.
+
+```{r day, fig.height = 5.6, fig.alt = "Activity on 11 December 2026, from 00:00 to 24:00, with a row per repository."}
+friday <- rhythm(activity, "2026-12-11", groups = groups, tz = "Europe/Paris")
+plot_rhythm(friday)
+```
+
+## A month
+
+December 2026 so far, with a dot per active day. `known_until` says when the
+data stops: what comes after is paler, as nothing is known about it.
+
+```{r month, fig.height = 8.2, fig.alt = "Activity from 1 to 14 December 2026, with a row per repository. The rest of the month is paler."}
+december <- rhythm(
+  activity,
+  "2026-12",
+  groups = groups,
+  known_until = as.POSIXct("2026-12-14 11:48", tz = "Europe/Paris"),
+  tz = "Europe/Paris"
+)
+plot_rhythm(december)
+```
+
+## Views and themes
+
+The view can also be a week (`"2026-W50"`), or relative to now: `"today"`,
+`"yesterday"`, `"this week"`, `"last month"`.
+
+Graphs are ggplot2 graphs, and the theme works as any other:
+
+```{r, eval = FALSE}
+plot_rhythm(december, extent = "activity") +
+  theme_rhythm(accent = "#315CB2")
+```
