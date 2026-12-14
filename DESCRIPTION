@@ -1,6 +1,6 @@
 Package: rhythm
 Title: Draw the Rhythm of Activity over Time
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: c(
     person("Romain", "François", , "romain@tada.science", role = c("aut", "cre")),
     person("tada.science", role = "cph")
