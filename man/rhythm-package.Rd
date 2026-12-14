@@ -17,7 +17,7 @@ Useful links:
 
 }
 \author{
-\strong{Maintainer}: Romain François
+\strong{Maintainer}: Romain François \email{romain@tada.science}
 
 Other contributors:
 \itemize{

@@ -2,7 +2,7 @@ Package: rhythm
 Title: Draw the Rhythm of Activity over Time
 Version: 0.0.0.9000
 Authors@R: c(
-    person("Romain", "François", role = c("aut", "cre")),
+    person("Romain", "François", , "romain@tada.science", role = c("aut", "cre")),
     person("tada.science", role = "cph")
   )
 Description: Draws when activities happened, with a row per activity, a dot
