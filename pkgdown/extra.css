@@ -1,0 +1,106 @@
+/* The look of https://tada.science, from its styles.css. Nothing here is
+   specific to this package. */
+
+:root {
+  --tada-pink: #e99ab9;
+  --tada-pink-deep: #a64e76;
+  --tada-grey: #444444;
+  --tada-border: #dedede;
+  --tada-code-bg: #faf7f8;
+  --tada-font-handwritten: "Chalkduster", "Segoe Print", sans-serif;
+}
+
+.tada-hex {
+  color: var(--tada-pink);
+  display: inline-block;
+  font-size: 0.85em;
+  margin: 0 0.04em;
+}
+
+/* Navigation */
+
+.navbar {
+  background: white !important;
+  border-top: 3px solid var(--tada-pink);
+  border-bottom: 1px solid var(--tada-border);
+  padding: 0.75rem 0;
+}
+
+.navbar-brand {
+  font-size: 1.65rem;
+  letter-spacing: -0.03em;
+}
+
+.navbar .nav-link {
+  font-weight: 500;
+}
+
+.navbar .nav-link:hover,
+.navbar .nav-link:focus {
+  color: var(--tada-pink-deep);
+}
+
+.navbar .nav-item > .nav-link.active,
+.navbar .active > .nav-link {
+  background: none;
+  color: var(--tada-pink-deep);
+}
+
+/* The wordmark, around the hexagon that is the text of the link. */
+
+.navbar .nav-link[aria-label="tada.science"] {
+  color: var(--tada-pink);
+  font-size: 1.2rem;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.25;
+}
+
+.navbar .nav-link[aria-label="tada.science"]::before,
+.navbar .nav-link[aria-label="tada.science"]::after {
+  color: var(--tada-grey);
+}
+
+.navbar .nav-link[aria-label="tada.science"]::before {
+  content: "tada";
+}
+
+.navbar .nav-link[aria-label="tada.science"]::after {
+  content: "science";
+}
+
+/* The navigation is taller than pkgdown expects. */
+
+body > .container {
+  margin-top: 1.5rem;
+}
+
+dt {
+  font-weight: 600;
+}
+
+/* Titles. Those inside reference pages stay plain: there are many. */
+
+.page-header h1,
+.template-home main h2 {
+  font-family: var(--tada-font-handwritten);
+  font-weight: normal;
+}
+
+.template-home main h2 {
+  font-size: 1.6rem;
+  margin-top: 2.5rem;
+}
+
+/* Code */
+
+pre {
+  background: var(--tada-code-bg);
+  border: 1px solid var(--tada-border);
+  border-left: 3px solid var(--tada-pink);
+  border-radius: 0.375rem;
+}
+
+footer {
+  border-top: 1px solid var(--tada-border);
+}

@@ -3,14 +3,35 @@ url: https://tada.science/rhythm/
 template:
   bootstrap: 5
   bslib:
-    primary: "#B03468"
-    link-color: "#B03468"
+    primary: "#A64E76"
+    link-color: "#A64E76"
+    body-color: "#373A3C"
+    base_font:
+      google:
+        family: Source Sans Pro
+        wght: [400, 600, 700]
+        ital: [0, 1]
+
+navbar:
+  structure:
+    left: [reference, articles, news]
+    right: [search, tada, github]
+  components:
+    tada:
+      # The rest of the wordmark is in pkgdown/extra.css: HTML is not read here.
+      text: "⬢"
+      href: https://tada.science
+      aria-label: tada.science
+
+footer:
+  structure:
+    left: tada
+    right: built_with
+  components:
+    tada: "Made at [tada<span class='tada-hex'>⬢</span>science](https://tada.science) by Romain François."
 
 home:
   title: Draw the rhythm of activity over time
-  links:
-    - text: tada.science
-      href: https://tada.science
 
 reference:
   - title: Prepare and draw
