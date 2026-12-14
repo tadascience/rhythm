@@ -23,11 +23,24 @@ pak::pak("tadascience/rhythm")
 
 ## Data
 
-All it needs is a data frame with a `time` and an `activity`. Here is
-the public activity of
-[romainfrancois](https://github.com/romainfrancois) on GitHub in
-December 2026, until the 14th at 11:48: commits, issues opened, and pull
-requests opened and merged.
+All it needs is a data frame with a `time` and an `activity`.
+`github_activity()` makes one from what somebody did on GitHub, or
+several people, or a team:
+
+``` r
+library(rhythm)
+
+activity <- github_activity("octocat", "this month")
+plot_rhythm(rhythm(activity, "this month"))
+```
+
+The first time can take a few minutes for a busy month. Finished days
+are then kept on your computer.
+
+The examples below use some of the public activity of
+[romainfrancois](https://github.com/romainfrancois) in December 2026,
+until the 14th at 11:48: commits, issues opened, and pull requests
+opened and merged.
 
 ``` r
 activity <- read.csv(
@@ -48,8 +61,6 @@ Activities can be in groups, and each group has its colour. `*` stands
 for anything.
 
 ``` r
-library(rhythm)
-
 groups <- list(
   "R kernel" = c("*/xeus-r", "tadascience/hera"),
   "shi" = c("tadascience/shi", "tadascience/tada.shi"),
@@ -86,18 +97,6 @@ plot_rhythm(december)
 ```
 
 <img src="man/figures/README-month-1.png" alt="Activity from 1 to 14 December 2026, with a row per repository. The rest of the month is paler." width="100%" />
-
-## From GitHub
-
-`github_activity()` will collect this data for anybody, or for several
-people. It is [not written
-yet](https://github.com/tadascience/rhythm/issues/6), and this is what
-it should look like:
-
-``` r
-activity <- github_activity("octocat", view = "this month")
-plot_rhythm(rhythm(activity, view = "this month"))
-```
 
 ## Views and themes
 
