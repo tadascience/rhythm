@@ -43,3 +43,11 @@ reference:
     contents:
       - github_activity
       - github_cache
+
+articles:
+  - title: Guides
+    navbar: ~
+    contents:
+      - rhythm
+      - github
+      - private

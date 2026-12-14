@@ -1,0 +1,130 @@
+---
+title: "Show a rhythm, not what it is about"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Show a rhythm, not what it is about}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 10,
+  fig.height = 2.6,
+  out.width = "100%",
+  dpi = 96
+)
+```
+
+Some work cannot be named in public: a client, a project that is not announced, a
+private repository. Its rhythm can still be shown, under another name. This guide
+says how, and what still shows.
+
+## Rename first
+
+Here is some invented activity, with names that should not leave the room.
+
+```{r}
+library(rhythm)
+
+activity <- data.frame(
+  time = as.POSIXct("2026-12-07 09:10", tz = "UTC") +
+    3600 * c(0, 1, 2, 26, 27, 49, 50, 51, 52, 5, 29, 74, 98, 99),
+  activity = c(
+    rep("acme/merger", 9),
+    rep("globex/layoffs", 3),
+    rep("ada/blog", 2)
+  ),
+  count = 1
+)
+```
+
+Choose what to call them, **before** `rhythm()`. Start from what may be shown, so that a
+project that you forgot is hidden, rather than named:
+
+```{r}
+public <- c(
+  "ada/blog" = "ada/blog",
+  "acme/merger" = "Client A"
+)
+shown <- unname(public[activity$activity])
+shown[is.na(shown)] <- "Other work"
+
+shareable <- data.frame(
+  time = activity$time,
+  activity = shown,
+  count = activity$count
+)
+unique(shareable$activity)
+```
+
+`globex/layoffs` was not in the list, and is in "Other work". Making a new data frame, with only the
+columns that you need, leaves the others behind. `github_activity()` has
+the name of the repository twice, in `activity` and in `repo`.
+
+```{r, fig.alt = "Activity in the week of 7 December 2026, with three rows: Client A, Other work and ada/blog."}
+r <- rhythm(
+  shareable,
+  "2026-W50",
+  known_until = as.Date("2026-12-13"),
+  tz = "UTC"
+)
+plot(r)
+```
+
+Changing the labels of a finished graph is not enough. A ggplot
+keeps its data, and whoever gets the object can read it. Here, the names were
+never in it:
+
+```{r}
+inside <- rawToChar(serialize(plot(r), NULL, ascii = TRUE))
+grepl("globex|acme", inside)
+```
+
+The script has them, of course. So does a document that shows its code, like this
+one.
+
+## What still shows
+
+A new name hides what the work is. It does not hide when it happened:
+
+- **Hours and days.** A daily view shows when somebody starts, stops, and works
+  at night. Weekly and monthly ones show weekends and holidays.
+- **How much.** Ribbons are darker where there was more, and the text under the
+  graph has the smallest and largest numbers.
+- **How many** projects there are, and which ones are active together.
+- **Dates that are known elsewhere.** A ribbon that ends on the day of an
+  announcement says what "Client A" was.
+
+The rows are in the order in which they started, and not in that of the real names.
+
+## Show less
+
+A longer period says less about hours. In a quarter, a dot is a week, and
+weekends cannot be seen:
+
+```{r, fig.alt = "The same activity in the last quarter of 2026, with a single dot per row, for the week of 7 December."}
+plot(rhythm(
+  shareable,
+  "2026-Q4",
+  known_until = as.Date("2026-12-13"),
+  tz = "UTC"
+))
+```
+
+Without `count`, all ribbons are the same, and only say that there was something:
+
+```{r, fig.alt = "The same week, with a single colour and no information about how much happened."}
+plot(rhythm(
+  shareable[c("time", "activity")],
+  "2026-W50",
+  known_until = as.Date("2026-12-13"),
+  tz = "UTC"
+))
+```
+
+And a single name for everything that is private hides how many projects there are.
+
+If it is somebody else's rhythm, ask them first.

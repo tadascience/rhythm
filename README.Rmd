@@ -124,3 +124,13 @@ Graphs are ggplot2 graphs, and the theme works as any other:
 plot(december, extent = "activity") +
   theme_rhythm(accent = "#315CB2")
 ```
+
+## Guides
+
+- [From a day to a year](https://tada.science/rhythm/articles/rhythm.html): the
+  five views, time zones, and what is not known yet.
+- [The rhythm of GitHub activity](https://tada.science/rhythm/articles/github.html):
+  what is collected, and what counts.
+- [Show a rhythm, not what it is
+  about](https://tada.science/rhythm/articles/private.html): for work that cannot
+  be named in public.

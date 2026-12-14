@@ -8,3 +8,6 @@
 
 * `github_activity()` collects activity from GitHub, and keeps finished days in
   a cache: see `github_cache()` and `clear_github_cache()` (#6).
+
+* Three guides: from a day to a year, GitHub activity, and activity that cannot
+  be named (#7).
