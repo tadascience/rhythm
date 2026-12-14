@@ -81,16 +81,44 @@ test_that("names are text, not markup", {
   expect_equal(
     row_labels(c("ada/engine", "a/b/c", "plain", "end/"), "/"),
     c(
-      '<span style="color: #727A84;">ada/</span><strong>engine</strong>',
-      '<span style="color: #727A84;">a/b/</span><strong>c</strong>',
+      '<span style="color: #727A84;">ada&#47;</span><strong>engine</strong>',
+      '<span style="color: #727A84;">a&#47;b&#47;</span><strong>c</strong>',
       "<strong>plain</strong>",
-      "<strong>end/</strong>"
+      "<strong>end&#47;</strong>"
     )
   )
-  expect_equal(row_labels("a/b", NULL), "<strong>a/b</strong>")
+  expect_equal(row_labels("a/b", NULL), "<strong>a&#47;b</strong>")
   expect_equal(as_text("a<b>"), "a&#60;b&#62;")
-  odd <- c("**bold** <c> & _x_", "<img src='x'>", "# 1. title", "café [a](b)")
-  expect_no_warning(drawn(plot_rhythm(month(december(1:4, odd)))))
+})
+
+# The text that is drawn for a label, without its spaces.
+shown <- function(label) {
+  grDevices::pdf(NULL)
+  on.exit(grDevices::dev.off())
+  texts <- function(grob) {
+    children <- unlist(lapply(grob$children, texts))
+    c(if (inherits(grob, "text")) as.character(grob$label), children)
+  }
+  paste(texts(gridtext::richtext_grob(label)), collapse = "")
+}
+
+test_that("names are drawn as they are", {
+  names <- c(
+    "**bold** <c> & _x_",
+    "src='x' \"y\"",
+    "wait... a--b 1/2 (c)",
+    "www.example.org",
+    "http://example.org/a",
+    "ada@example.org",
+    "# 1. title",
+    "ada/it's",
+    "caf\u00e9/na\u00efve",
+    rawToChar(as.raw(33:126))
+  )
+  for (name in names) {
+    expect_equal(shown(row_labels(name, "/")), gsub(" ", "", name))
+  }
+  expect_no_error(drawn(plot_rhythm(month(december(seq_along(names), names)))))
 })
 
 test_that("the caption says what the colours mean", {

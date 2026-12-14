@@ -213,14 +213,20 @@ row_labels <- function(activity, separator) {
   )
 }
 
-# What Markdown or HTML would read as markup becomes a character reference.
+# Every punctuation sign becomes a character reference. Some are markup, and
+# Markdown also changes quotes and dots for nicer ones.
+#
+# Links are found after that, in text that nothing interrupts: `www.`, `://` and
+# `@` make one, and it cannot be drawn. An empty tag before them prevents it.
 as_text <- function(text) {
+  link <- "(?<=www)(?=[.])|(?=://)|(?=@)"
   vapply(
-    strsplit(text, ""),
+    strsplit(gsub(link, "\u0001", text, perl = TRUE, ignore.case = TRUE), ""),
     function(characters) {
-      markup <- grepl("[][&<>*_`\\\\!#~$|(){}+=:^-]", characters)
+      markup <- grepl("[!-/:-@[-`{-~]", characters, perl = TRUE)
       code <- vapply(characters[markup], utf8ToInt, integer(1))
       characters[markup] <- sprintf("&#%d;", code)
+      characters[characters == "\u0001"] <- "<span></span>"
       paste(characters, collapse = "")
     },
     ""

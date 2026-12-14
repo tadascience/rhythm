@@ -24,6 +24,7 @@ Imports:
     stats,
     utils
 Suggests:
+    gridtext,
     lubridate,
     testthat (>= 3.2.0),
     withr
