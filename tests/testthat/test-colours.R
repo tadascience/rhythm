@@ -35,7 +35,7 @@ test_that("each group needs a colour", {
     group_colours(r$rows, c(B = "red", A = "blue")),
     c(A = "blue", B = "red", Other = other_colour)
   )
-  expect_error(plot_rhythm(r, colours = c(A = "blue")), "B")
-  expect_error(plot_rhythm(r, colours = c(A = "blurple", B = "red")), "colours")
+  expect_error(plot(r, colours = c(A = "blue")), "B")
+  expect_error(plot(r, colours = c(A = "blurple", B = "red")), "colours")
   expect_length(group_colours(month(december(1))$rows, NULL), 1)
 })

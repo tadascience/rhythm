@@ -1,10 +1,11 @@
 #' Draw a rhythm
 #'
-#' `plot_rhythm()` draws what [rhythm()] prepared: a row per activity, a ribbon
+#' `plot()` draws what [rhythm()] prepared: a row per activity, a ribbon
 #' where it went on, and a small dot for each active moment. `save_rhythm()`
 #' writes it to a file, with a height that suits the number of rows.
 #'
-#' The graph is a ggplot: change it with `+`. See [theme_rhythm()] for what is
+#' The graph is a ggplot: change it with `+`. As any ggplot, it is drawn when it
+#' is printed, so a loop or a function needs `print(plot(x))`. See [theme_rhythm()] for what is
 #' behind the data.
 #'
 #' @section Colour:
@@ -18,6 +19,8 @@
 #' between groups.
 #'
 #' @param x An object made by [rhythm()].
+#' @param ... For `save_rhythm()`, passed to [ggplot2::ggsave()]. For `plot()`,
+#'   nothing: the other arguments need their names.
 #' @param colours The colours of the groups, as a vector named after them.
 #'   Without groups, a single colour.
 #' @param lightness How light the colours of the groups are, from 40 to 80.
@@ -31,7 +34,7 @@
 #'   one are in grey. `NULL` for names without parts.
 #' @param caption The text under the graph. By default it says what the colours
 #'   mean.
-#' @return `plot_rhythm()` returns a ggplot. `save_rhythm()` returns the path of
+#' @return `plot()` returns a ggplot. `save_rhythm()` returns the path of
 #'   the file, invisibly.
 #' @export
 #' @examples
@@ -46,11 +49,12 @@
 #'   known_until = as.Date("2026-12-13"),
 #'   groups = list(Engines = "ada/engine", Writing = "ada/notes")
 #' )
-#' plot_rhythm(r)
-#' plot_rhythm(r, colours = c(Engines = "#7A4FB5", Writing = "#B5651D"))
-#' plot_rhythm(r, volume = "size", extent = "activity")
-plot_rhythm <- function(
+#' plot(r)
+#' plot(r, colours = c(Engines = "#7A4FB5", Writing = "#B5651D"))
+#' plot(r, volume = "size", extent = "activity")
+plot.rhythm <- function(
   x,
+  ...,
   colours = NULL,
   lightness = 62,
   volume = c("heat", "size"),
@@ -58,11 +62,7 @@ plot_rhythm <- function(
   separator = "/",
   caption = NULL
 ) {
-  if (!inherits(x, "rhythm")) {
-    cli::cli_abort(
-      "{.arg x} must be made by {.fn rhythm}, not {.obj_type_friendly {x}}."
-    )
-  }
+  rlang::check_dots_empty()
   volume <- rlang::arg_match(volume)
   extent <- rlang::arg_match(extent)
   check_lightness(lightness)
@@ -132,16 +132,17 @@ plot_rhythm <- function(
     }
 }
 
-#' @param plot A graph made by `plot_rhythm()`.
+#' @param plot A graph made by `plot()`.
 #' @param path The file to write. Its extension says in which format.
 #' @param width,dpi The width in inches, and the resolution.
-#' @param ... Passed to [ggplot2::ggsave()].
-#' @rdname plot_rhythm
+#' @rdname plot.rhythm
 #' @export
 save_rhythm <- function(plot, path, width = 12.7, dpi = 170, ...) {
   size <- if (inherits(plot, "ggplot")) plot$coordinates$size
   if (is.null(size)) {
-    cli::cli_abort("{.arg plot} must be made by {.fn plot_rhythm}.")
+    cli::cli_abort(
+      "{.arg plot} must be made by {.fn plot}, from a {.cls rhythm}."
+    )
   }
   ggplot2::ggsave(
     path,

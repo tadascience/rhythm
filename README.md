@@ -31,7 +31,7 @@ several people, or a team:
 library(rhythm)
 
 activity <- github_activity("octocat", "this month")
-plot_rhythm(rhythm(activity, "this month"))
+plot(rhythm(activity, "this month"))
 ```
 
 The first time can take a few minutes for a busy month. Finished days
@@ -77,7 +77,7 @@ Friday 11 December 2026, with a dot per active half hour.
 
 ``` r
 friday <- rhythm(activity, "2026-12-11", groups = groups, tz = "Europe/Paris")
-plot_rhythm(friday)
+plot(friday)
 ```
 
 <img src="man/figures/README-day-1.png" alt="Activity on 11 December 2026, from 00:00 to 24:00, with a row per repository." width="100%" />
@@ -95,7 +95,7 @@ december <- rhythm(
   known_until = ymd_hm("2026-12-14 11:48", tz = "Europe/Paris"),
   tz = "Europe/Paris"
 )
-plot_rhythm(december)
+plot(december)
 ```
 
 <img src="man/figures/README-month-1.png" alt="Activity from 1 to 14 December 2026, with a row per repository. The rest of the month is paler." width="100%" />
@@ -108,6 +108,6 @@ The view can also be a week (`"2026-W50"`), or relative to now:
 Graphs are ggplot2 graphs, and the theme works as any other:
 
 ``` r
-plot_rhythm(december, extent = "activity") +
+plot(december, extent = "activity") +
   theme_rhythm(accent = "#315CB2")
 ```

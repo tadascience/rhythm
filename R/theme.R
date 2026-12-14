@@ -1,6 +1,6 @@
 #' The theme of a rhythm
 #'
-#' A complete ggplot2 theme, the one of [plot_rhythm()]. Add it again to change
+#' A complete ggplot2 theme, the one of [`plot()`][plot.rhythm]. Add it again to change
 #' its `accent`, or [ggplot2::theme()] to change one element.
 #'
 #' @section Elements:
@@ -27,8 +27,8 @@
 #'   count = c(1, 4, 12, 3, 1)
 #' )
 #' r <- rhythm(activity, "2026-12", known_until = as.Date("2026-12-13"))
-#' plot_rhythm(r) + theme_rhythm(accent = "#315CB2")
-#' plot_rhythm(r) +
+#' plot(r) + theme_rhythm(accent = "#315CB2")
+#' plot(r) +
 #'   ggplot2::theme(rhythm.band = ggplot2::element_rect(fill = "grey95"))
 theme_rhythm <- function(base_size = 12, accent = "#E99AB9") {
   small <- base_size * 10 / 12
