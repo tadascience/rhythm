@@ -70,6 +70,9 @@ test_that("ribbons fade where they bridge a weekend", {
   expect_equal(range(ribbon$x, ribbon$xend), c(4, 7))
   expect_true(all(ribbon$heat[ribbon$x >= 5 & ribbon$x < 6] == 0))
   expect_gt(ribbon$heat[1], 0.9)
+  # Pieces overlap, or what is behind them shows as stripes.
+  n <- nrow(ribbon)
+  expect_true(all(ribbon$xend[-n] > ribbon$x[-1] + 1e-3))
 })
 
 test_that("a quiet period is not drawn as a busy one", {
