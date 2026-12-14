@@ -69,10 +69,45 @@
   content: "science";
 }
 
-/* The navigation is taller than pkgdown expects. */
+/* The navigation is taller than pkgdown expects. The honeycomb starts right
+   below it, and ends with the page. */
+
+body {
+  overflow-x: clip;
+}
 
 body > .container {
-  margin-top: 1.5rem;
+  margin-top: 0;
+  overflow-x: visible;
+  overflow-y: clip;
+  padding-top: 1.5rem;
+}
+
+/* A honeycomb down the right of the page, the one of the tada.science CVs. The
+   logo is in its empty cell. It is pale enough to read text on. */
+
+.page-header {
+  position: relative;
+}
+
+.page-header::before {
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='1060' height='1500'><polygon fill='%23fdf1f6' points='396,73 270,146 144,73 144,-73 270,-146 396,-73'/><polygon fill='%23fae3ec' points='656,73 530,146 404,73 404,-73 530,-146 656,-73'/><polygon fill='%23fdf1f6' points='916,73 790,146 664,73 664,-73 790,-146 916,-73'/><polygon fill='%23f7e6f3' points='786,298 660,370 534,298 534,152 660,80 786,152'/><polygon fill='%23fdf1f6' points='1046,298 920,370 794,298 794,152 920,80 1046,152'/><polygon fill='%23fdf4f7' points='396,523 270,596 144,523 144,377 270,304 396,377'/><polygon fill='%23fceef0' points='656,523 530,596 404,523 404,377 530,304 656,377'/><polygon fill='%23fdf3ee' points='916,523 790,596 664,523 664,377 790,304 916,377'/><polygon fill='%23fae6ee' points='786,748 660,820 534,748 534,602 660,530 786,602'/><polygon fill='%23fdf1f6' points='656,973 530,1046 404,973 404,827 530,754 656,827'/><polygon fill='%23fceff4' points='916,973 790,1046 664,973 664,827 790,754 916,827'/><polygon fill='%23fae3ec' points='786,1198 660,1270 534,1198 534,1052 660,980 786,1052'/><polygon fill='%23f7e6f3' points='656,1423 530,1496 404,1423 404,1277 530,1204 656,1277'/><polygon fill='%23fdf3ee' points='916,1423 790,1496 664,1423 664,1277 790,1204 916,1277'/></svg>")
+    no-repeat;
+  content: "";
+  height: 1500px;
+  pointer-events: none;
+  position: absolute;
+  right: -480px;
+  top: -167px;
+  width: 1060px;
+  z-index: -1;
+}
+
+/* The logo is larger on the home page. */
+
+.template-home .page-header::before {
+  right: -470px;
+  top: -155px;
 }
 
 dt {
