@@ -10,6 +10,7 @@ Draws when activities happened, with a row per activity, a dot for each moment i
 \seealso{
 Useful links:
 \itemize{
+  \item \url{https://tada.science/rhythm/}
   \item \url{https://github.com/tadascience/rhythm}
   \item Report bugs at \url{https://github.com/tadascience/rhythm/issues}
 }
