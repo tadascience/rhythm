@@ -1,0 +1,8 @@
+^.*\.Rproj$
+^\.Rproj\.user$
+^LICENSE\.md$
+^AGENTS\.md$
+^CLAUDE\.md$
+^CONTRIBUTING\.md$
+^air\.toml$
+^\.github$

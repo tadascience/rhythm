@@ -1,0 +1,20 @@
+Package: rhythm
+Title: Draw the Rhythm of Activity over Time
+Version: 0.0.0.9000
+Authors@R: c(
+    person("Romain", "François", role = c("aut", "cre")),
+    person("tada.science", role = "cph")
+  )
+Description: Draws when activities happened, with a row per activity, a dot
+    for each moment it was active, and a ribbon where it went on. Views cover
+    a day, a week, a month, a quarter or a year. The graphs describe how
+    activity is spread over time, and do not score it.
+License: MIT + file LICENSE
+URL: https://github.com/tadascience/rhythm
+BugReports: https://github.com/tadascience/rhythm/issues
+Depends:
+    R (>= 4.1.0)
+Encoding: UTF-8
+Language: en-GB
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.3
