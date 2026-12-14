@@ -6,3 +6,5 @@
 ^CONTRIBUTING\.md$
 ^air\.toml$
 ^\.github$
+^README\.Rmd$
+^data-raw$
