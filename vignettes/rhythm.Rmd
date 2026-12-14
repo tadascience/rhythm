@@ -1,0 +1,180 @@
+---
+title: "From a day to a year"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{From a day to a year}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 10,
+  fig.height = 2.6,
+  out.width = "100%",
+  dpi = 96
+)
+```
+
+A graph of rhythm shows a period: a day, a week, a month, a quarter or a year.
+The period decides what a dot stands for. This guide goes through the five
+views, then through two things that are easy to get wrong: time zones, and what
+is not known yet.
+
+## Some activity
+
+Ada does not exist, and neither does this activity. It is made with random
+numbers, on working days, from 8:00 to 19:00 in Paris.
+
+```{r}
+library(rhythm)
+
+set.seed(1843)
+
+work <- function(activity, from, to, n) {
+  days <- seq(as.Date(from), as.Date(to), by = "day")
+  days <- days[!format(days, "%u") %in% c("6", "7")]
+  clock <- sprintf("%02d:%02d", sample(8:18, n, TRUE), sample(0:59, n, TRUE))
+  data.frame(
+    time = as.POSIXct(paste(sample(days, n, TRUE), clock), tz = "Europe/Paris"),
+    activity = activity,
+    count = 1
+  )
+}
+
+activity <- rbind(
+  work("ada/engine", "2026-02-09", "2026-05-29", 150),
+  work("ada/engine", "2026-09-14", "2026-12-11", 260),
+  work("ada/gears", "2026-11-02", "2026-12-11", 90),
+  work("ada/notes", "2026-01-05", "2026-12-11", 80),
+  work("home/garden", "2026-04-06", "2026-07-03", 60)
+)
+head(activity, 3)
+```
+
+There is a row per event. `count` says how much each one counts for. Without it,
+ribbons have a single colour.
+
+`groups` says which activities belong together, and `*` stands for anything. The
+activity is known until Friday 11 December.
+
+```{r}
+draw <- function(view) {
+  plot(rhythm(
+    activity,
+    view,
+    groups = list(Machines = c("ada/engine", "ada/gears"), Writing = "ada/notes"),
+    known_until = as.Date("2026-12-11"),
+    tz = "Europe/Paris"
+  ))
+}
+```
+
+## A day
+
+A dot is half an hour. A ribbon goes over one empty half hour, not two.
+
+```{r, fig.alt = "Activity on Friday 11 December 2026, from 00:00 to 24:00, with a row per activity."}
+draw("2026-12-11")
+```
+
+## A week
+
+A dot is a day. Weeks are ISO weeks: they start on Monday, and the first one of
+a year is the one with 4 January.
+
+```{r, fig.alt = "Activity from Monday 7 to Sunday 13 December 2026, with a row per activity. The weekend is paler."}
+draw("2026-W50")
+```
+
+## A month
+
+A dot is a day here too. Weekends are paler, and a ribbon goes over a weekend
+without activity: not working on Sunday does not end anything.
+
+```{r, fig.alt = "Activity in December 2026, with a row per activity. Ribbons go over the first weekend, and the month is paler from the 12th."}
+draw("2026-12")
+```
+
+## A quarter
+
+A dot is a week, and the lines are where months start. They are seldom on a
+Monday, so a line can be in the middle of a week.
+
+```{r, fig.alt = "Activity from October to December 2026, with a row per activity and a dot per week."}
+draw("2026-Q4")
+```
+
+## A year
+
+The same, over a year. The first and last weeks are cut by the edges of the
+year, and only count the days that are in it.
+
+```{r, fig.height = 3.2, fig.alt = "Activity in 2026, with a row per activity and a dot per week. The engine stops from June to September, when the garden is active."}
+draw("2026")
+```
+
+## Other periods
+
+The period can follow the calendar: `"today"`, `"yesterday"`, and `"this"` or
+`"last"` with `week`, `month`, `quarter` or `year`. `"last week"` is the
+previous Monday to Sunday, not the last seven days.
+
+For anything else, use an interval of
+[lubridate](https://lubridate.tidyverse.org). Both ends are included. A dot is
+half an hour for a single day, a day up to 31 days, and a week beyond.
+
+```{r, eval = requireNamespace("lubridate", quietly = TRUE), fig.alt = "Activity from 23 November to 11 December 2026, with a row per activity and a dot per day."}
+draw(lubridate::interval(as.Date("2026-11-23"), as.Date("2026-12-11")))
+```
+
+## Time zones
+
+A time is a moment, and the day that it is in depends on where you are.
+`tz` says where the graph is read. By default, it is the time zone of your
+computer: give it when a graph has to be the same everywhere.
+
+```{r}
+late <- data.frame(
+  time = as.POSIXct("2026-12-10 23:30", tz = "UTC"),
+  activity = "ada/engine"
+)
+in_zone <- function(tz) {
+  r <- rhythm(late, "2026-12", known_until = as.Date("2026-12-11"), tz = tz)
+  r$slots$start[r$dots$at]
+}
+in_zone("UTC")
+in_zone("Europe/Paris")
+```
+
+A date has no time zone: it is the same day everywhere. With dates only, all the
+views work but the daily one.
+
+When clocks change, a day still has 48 half hours, as on a clock. One of them
+happens twice in autumn, and never in spring.
+
+## What is not known yet
+
+No activity is not the same as not knowing. `known_until` says where the data
+stops. What comes after is paler, behind a dashed line. By default, it is now.
+
+A date includes the whole day. A time does not, and the day that it is in is
+only partly known. `slots` has the details:
+
+```{r}
+r <- rhythm(
+  activity,
+  "2026-12",
+  known_until = as.POSIXct("2026-12-11 20:00", tz = "Europe/Paris"),
+  tz = "Europe/Paris"
+)
+r$slots[10:13, c("start", "status")]
+```
+
+After that, a day is `"unknown"`, or `"future"` if it has not started when the
+graph is made. They look the same.
+
+When your data was exported last Friday, say so. Otherwise, the days since then
+look like days without activity. The opposite, activity after `known_until`, is an error.

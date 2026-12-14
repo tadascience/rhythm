@@ -1,0 +1,150 @@
+---
+title: "The rhythm of GitHub activity"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{The rhythm of GitHub activity}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 10,
+  fig.height = 2.6,
+  out.width = "100%",
+  dpi = 96
+)
+```
+
+`github_activity()` reads what people did on GitHub, and returns a data frame
+that is ready for `rhythm()`. This guide shows how to use it, and what it does
+not see.
+
+Nothing is downloaded when this page is built: the calls to GitHub are not run, and
+the graphs use invented activity with the same columns.
+
+## Collect
+
+It needs the [gh](https://gh.r-lib.org) package, and uses the same credentials
+as gh. Without any, GitHub allows fewer requests, and it is slower.
+
+```{r, eval = FALSE}
+library(rhythm)
+
+activity <- github_activity("octocat", "this month")
+plot(rhythm(activity, "this month"))
+```
+
+`view` is the same in both functions. Any of the periods in
+`vignette("rhythm")` works.
+
+By default, it collects commits, issues opened, and pull requests opened and
+merged. Choose with `what`:
+
+```{r, eval = FALSE}
+github_activity("octocat", "2026-12", what = c("review", "commit"))
+```
+
+Reviews and closed issues take a request for each pull request or issue, so they
+are slower. `?github_activity` says what each type means.
+
+## Choose what counts
+
+```{r, include = FALSE}
+library(rhythm)
+set.seed(8)
+n <- 140
+day <- sample(c(1:4, 7:11, 14), n, TRUE)
+repo <- sample(c("ada/engine", "ada/notes", "lab/gears"), n, TRUE, c(5, 1, 3))
+# Each repository has its days.
+kept <- (repo == "ada/engine" & day < 11) |
+  (repo == "ada/notes" & day %in% c(2, 9, 10)) |
+  (repo == "lab/gears" & day > 6)
+activity <- data.frame(
+  time = as.POSIXct("2026-12-01", tz = "UTC") +
+    86400 * (day - 1) +
+    60 * sample(480:1080, n, TRUE),
+  activity = repo,
+  type = sample(
+    c("commit", "pr_opened", "pr_merged", "issue_opened"),
+    n,
+    TRUE,
+    c(12, 2, 2, 1)
+  ),
+  repo = repo,
+  user = sample(c("ada", "grace"), n, TRUE)
+)[kept, ]
+activity <- activity[order(activity$time), ]
+rownames(activity) <- NULL
+```
+
+There is a row per event:
+
+```{r}
+head(activity, 3)
+```
+
+Each event counts for one, so a day of many small commits is darker than a day
+with one large pull request. `count` changes that. Here, a day with commits
+counts for one more, however many there are:
+
+```{r, fig.height = 2.3, fig.alt = "Activity in December 2026, with a row per repository. Commits count once a day."}
+december <- function(activity, ...) {
+  rhythm(
+    activity,
+    "2026-12",
+    known_until = as.Date("2026-12-14"),
+    tz = "UTC",
+    ...
+  )
+}
+plot(december(activity, count = c(commit = "once")))
+```
+
+With `"presence"`, commits make a dot and add nothing.
+
+## Choose the rows
+
+Rows are repositories. For a team, or several people, they can be users:
+
+```{r, eval = FALSE}
+github_activity(c("octocat", "hubot"), "last week", rows = "user")
+github_activity("organisation/team", "last week", rows = "user")
+```
+
+They can also be anything else, as `activity` is only a column. A row per type of
+event, for example:
+
+```{r, fig.height = 2.6, fig.alt = "The same activity, with a row per type of event: commits, pull requests and issues."}
+by_type <- transform(activity, activity = type)
+plot(december(by_type))
+```
+
+A graph of several people shows when they work. It does not say who works
+more, or better, and is not made for that. Ask them before you share it.
+
+## Wait less
+
+GitHub limits the number of requests per minute. `github_activity()` waits when
+it has to, and says so. A busy year can take a while.
+
+Days that are over are kept on your computer, and not downloaded again. If you stop
+it, the next call goes on from there. Look at what is kept, or delete it:
+
+```{r, eval = FALSE}
+github_cache()
+clear_github_cache("octocat")
+```
+
+A commit that is pushed days after it was written appears in a day that may
+already be kept. `refresh = TRUE` downloads the period again.
+
+## What it does not see
+
+- Commits that are not on the default branch of a repository, and merge commits.
+- Comments, and discussions.
+- Private repositories, unless you ask for them with `private = TRUE`. The result then
+  has their names: see `vignette("private")` before you share a graph.
+- Everything that is not on GitHub. Reading, thinking and talking leave no dot.
