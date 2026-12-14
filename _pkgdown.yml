@@ -1,0 +1,24 @@
+url: https://tada.science/rhythm/
+
+template:
+  bootstrap: 5
+  bslib:
+    primary: "#B03468"
+    link-color: "#B03468"
+
+home:
+  title: Draw the rhythm of activity over time
+  links:
+    - text: tada.science
+      href: https://tada.science
+
+reference:
+  - title: Prepare and draw
+    contents:
+      - rhythm
+      - plot_rhythm
+      - theme_rhythm
+  - title: GitHub
+    contents:
+      - github_activity
+      - github_cache
