@@ -39,7 +39,7 @@ background <- function(slots, rows, x, y, theme) {
   element <- paste0(
     "rhythm.band",
     ifelse(known, "", ".unknown"),
-    ifelse(slots$weekend, ".alternate", "")
+    ifelse(slots$alternate, ".alternate", "")
   )
   bands <- lapply(unique(element), function(name) {
     at <- slots$at[element == name]
@@ -72,15 +72,15 @@ background <- function(slots, rows, x, y, theme) {
       )
     }
   }
-  mondays <- slots$at[days_since_monday(slots$start) == 0] - 0.5
+  major <- slots$at[slots$major] - 0.5
   grobs <- c(
     bands,
     list(
       horizontal("rhythm.line.row", 0.5, limit),
       horizontal("rhythm.line.row.unknown", limit, last),
-      vertical("rhythm.line.slot", slots$at[-1] - 0.5),
-      vertical("rhythm.line.week", mondays[mondays < limit]),
-      vertical("rhythm.line.week.unknown", mondays[mondays >= limit]),
+      vertical("rhythm.line.slot", slots$at[slots$minor] - 0.5),
+      vertical("rhythm.line.week", major[major < limit]),
+      vertical("rhythm.line.week.unknown", major[major >= limit]),
       vertical("rhythm.line.limit", if (!all(known)) limit)
     )
   )

@@ -48,8 +48,9 @@ such as \code{c(commit = "once")}:
 An object of class \code{rhythm}, a list with:
 \itemize{
 \item \code{view}: the period, as \code{kind}, \code{first}, \code{last}, \code{unit} and \code{bridge};
-\item \code{slots}: a row per moment of the period, with its position \code{at}, the date
-it \code{start}s on, if it is in a \code{weekend}, and its \code{status};
+\item \code{slots}: a row per moment of the period, with its position \code{at}, when it
+\code{start}s (a date, or a time such as \code{"09:30"}), if it is in a \code{weekend},
+its \code{status}, and how its background is drawn;
 \item \code{rows}: the activities, from top to bottom, with their \code{group};
 \item \code{dots}: the active moments, with their \code{row}, their position \code{at}, their
 \code{count}, and the \code{ribbon} they are in. \code{count} is \code{NA} when the data has
@@ -83,13 +84,14 @@ A \code{Date} is that day. An interval made with lubridate is any other range,
 with both ends included. A dot is then half an hour for a single day, a day
 up to 31 days, and a week beyond.
 
-Only views with a dot per day are prepared for now.
+Quarters, years, and ranges of more than 31 days are not prepared yet.
 }
 
 \section{Ribbons}{
 
 A ribbon joins the dots of consecutive days. In a month, or a range, it also
-goes over a weekend without activity.
+goes over a weekend without activity. In a day, it joins consecutive half
+hours, and goes over an empty one.
 }
 
 \section{Known and unknown}{
@@ -97,7 +99,8 @@ goes over a weekend without activity.
 A day without activity is not a day about which nothing is known yet. Days
 after \code{known_until} are \code{"unknown"}, or \code{"future"} when they have not
 started. The day that \code{known_until} falls in is \code{"partial"}, unless
-\code{known_until} is a date, which includes the whole day.
+\code{known_until} is a date, which includes the whole day. In a daily view, the
+same is said of half hours.
 }
 
 \examples{
