@@ -1,0 +1,159 @@
+spans <- function(r) unname(Map(c, r$ribbons$start, r$ribbons$end))
+
+test_that("a month has a dot per active day", {
+  r <- month(december(c(2, 2, 3, 9)))
+  expect_s3_class(r, "rhythm")
+  expect_equal(nrow(r$slots), 31)
+  expect_equal(r$dots$at, c(2, 3, 9))
+  expect_equal(r$dots$ribbon, c(1, 1, 2))
+  expect_equal(spans(r), list(c(2, 3), c(9, 9)))
+})
+
+test_that("ribbons go over a weekend, and over nothing else", {
+  # 4 December 2026 is a Friday.
+  expect_equal(spans(month(december(c(4, 7)))), list(c(4, 7)))
+  expect_equal(spans(month(december(c(5, 7)))), list(c(5, 7)))
+  expect_equal(spans(month(december(c(4, 6)))), list(c(4, 6)))
+  expect_equal(spans(month(december(c(3, 7)))), list(c(3, 3), c(7, 7)))
+  expect_equal(spans(month(december(c(4, 8)))), list(c(4, 4), c(8, 8)))
+})
+
+test_that("ribbons do not join activities", {
+  r <- month(december(c(2, 3), c("a", "b")))
+  expect_equal(spans(r), list(c(2, 2), c(3, 3)))
+})
+
+test_that("rows are ordered by group, first activity, and name", {
+  data <- december(
+    c(9, 2, 5, 5, 1),
+    c("late", "early", "Same", "also", "apart")
+  )
+  expect_equal(
+    month(data)$rows$activity,
+    c("apart", "early", "also", "Same", "late")
+  )
+  r <- month(data, groups = list(First = "late", Second = c("S*", "early")))
+  expect_equal(
+    r$rows$activity,
+    c("late", "early", "Same", "apart", "also")
+  )
+  expect_equal(
+    as.character(r$rows$group),
+    c("First", "Second", "Second", "Other", "Other")
+  )
+})
+
+test_that("only the period is kept", {
+  data <- december(c(0, 1, 31, 32), c("before", "in", "in", "after"))
+  r <- month(data, known_until = as.Date("2027-01-31"))
+  expect_equal(r$rows$activity, "in")
+  expect_equal(r$dots$at, c(1, 31))
+})
+
+test_that("a period can be empty", {
+  for (data in list(december(40), december(1)[0, ])) {
+    r <- month(data, known_until = as.Date("2027-01-31"))
+    expect_equal(nrow(r$dots), 0)
+    expect_equal(nrow(r$ribbons), 0)
+    expect_equal(nrow(r$rows), 0)
+    expect_equal(nrow(r$slots), 31)
+  }
+})
+
+test_that("no activity, not known yet and future are told apart", {
+  local_now()
+  status <- function(...) as.character(month(december(2), ...)$slots$status)
+  s <- status(known_until = as.Date("2026-12-10"))
+  expect_equal(
+    s[c(1, 10, 11, 14, 15)],
+    rep(
+      c("known", "unknown", "future"),
+      c(2, 2, 1)
+    )
+  )
+  # Now, by default: the day is not over.
+  s <- status(known_until = NULL)
+  expect_equal(s[13:15], c("known", "partial", "future"))
+})
+
+test_that("activity after `known_until` is an error", {
+  expect_snapshot(
+    error = TRUE,
+    month(december(c(2, 12)), known_until = as.Date("2026-12-10"))
+  )
+  at <- function(time) as.POSIXct(time, tz = "UTC")
+  data <- data.frame(time = at("2026-12-10 12:00:00"), activity = "a")
+  expect_error(
+    month(data, known_until = at("2026-12-10 11:00:00")),
+    class = "rhythm_error_data"
+  )
+  expect_no_error(month(data, known_until = at("2026-12-10 12:00:00")))
+})
+
+test_that("times are read in the time zone", {
+  data <- data.frame(
+    time = as.POSIXct("2026-12-10 23:30:00", tz = "UTC"),
+    activity = "a"
+  )
+  expect_equal(month(data)$dots$at, 10)
+  expect_equal(month(data, tz = "Europe/Paris")$dots$at, 11)
+  expect_error(month(data, tz = "Paris"), "time zone")
+})
+
+test_that("events add up as asked", {
+  data <- december(
+    c(2, 2, 2, 2, 3),
+    type = c("commit", "commit", "review", "note", "note"),
+    count = c(5, 1, 2, 4, 1)
+  )
+  expect_equal(month(data)$dots$count, c(12, 1))
+  r <- month(data, count = c(commit = "once", note = "presence"))
+  expect_equal(r$dots$count, c(3, 0))
+  expect_error(month(data, count = c(commit = "twice")), "each")
+  expect_error(month(december(2), count = c(commit = "once")), "type")
+})
+
+test_that("data without counts or types has no count", {
+  expect_equal(month(december(2))$dots$count, NA_real_)
+  expect_equal(month(december(2, type = "x"))$dots$count, 1)
+})
+
+test_that("groups come from a column too", {
+  data <- december(1:3, c("a", "b", "c"), group = c("Z", NA, "A"))
+  r <- month(data)
+  expect_equal(levels(r$rows$group), c("Z", "A", "Other"))
+  expect_equal(r$rows$activity, c("a", "c", "b"))
+  expect_true(all(is.na(month(december(1))$rows$group)))
+  expect_error(
+    month(december(1:2, "a", group = c("X", "Y"))),
+    class = "rhythm_error_data"
+  )
+})
+
+test_that("the first group that matches is used, and a dot is only a dot", {
+  data <- december(1:3, c("ada/engine", "ada/notes", "adaXnotes"))
+  r <- month(data, groups = list(One = "ada/engine", All = "ada/*"))
+  expect_equal(as.character(r$rows$group), c("One", "All", "Other"))
+  r <- month(december(1, "axb"), groups = list(G = "a.b"))
+  expect_equal(as.character(r$rows$group), "Other")
+  expect_error(month(data, groups = c(One = "a")), "named list")
+})
+
+test_that("data is checked", {
+  expect_error(month(1), class = "rhythm_error_data")
+  expect_snapshot(error = TRUE, month(data.frame(x = 1)))
+  expect_error(
+    month(data.frame(time = "2026-12-01", activity = "a")),
+    class = "rhythm_error_data"
+  )
+  expect_error(month(december(1, count = -1)), class = "rhythm_error_data")
+  expect_error(month(december(NA)), class = "rhythm_error_data")
+})
+
+test_that("views that are not prepared yet say so", {
+  expect_error(month(december(1), view = "2026"), "not prepared yet")
+})
+
+test_that("a rhythm is printed", {
+  expect_snapshot(month(december(c(2, 3), c("a", "b"))))
+})

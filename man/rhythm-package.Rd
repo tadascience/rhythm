@@ -2,7 +2,6 @@
 % Please edit documentation in R/rhythm-package.R
 \docType{package}
 \name{rhythm-package}
-\alias{rhythm}
 \alias{rhythm-package}
 \title{rhythm: Draw the Rhythm of Activity over Time}
 \description{
