@@ -28,7 +28,7 @@ test_that("every kind of graph is drawn, without a warning", {
   for (r in list(grouped(), month(counts()), month(plain))) {
     for (volume in c("heat", "size")) {
       for (extent in c("period", "activity")) {
-        plot <- plot_rhythm(r, volume = volume, extent = extent)
+        plot <- plot(r, volume = volume, extent = extent)
         expect_s3_class(plot, "ggplot")
         expect_no_warning(drawn(plot))
       }
@@ -38,16 +38,16 @@ test_that("every kind of graph is drawn, without a warning", {
 
 test_that("periods with little in them are drawn", {
   for (data in list(counts()[0, ], counts()[1, ], december(1))) {
-    expect_no_warning(drawn(plot_rhythm(month(data))))
+    expect_no_warning(drawn(plot(month(data))))
   }
   none <- transform(counts(), type = "x")
-  expect_no_warning(drawn(plot_rhythm(month(none, count = c(x = "presence")))))
+  expect_no_warning(drawn(plot(month(none, count = c(x = "presence")))))
 })
 
 test_that("groups are apart in a heat scale only", {
   r <- grouped()
-  expect_equal(plot_rhythm(r)$coordinates$rows, c(2.35, 1))
-  expect_equal(plot_rhythm(r, volume = "size")$coordinates$rows, c(2, 1))
+  expect_equal(plot(r)$coordinates$rows, c(2.35, 1))
+  expect_equal(plot(r, volume = "size")$coordinates$rows, c(2, 1))
 })
 
 test_that("ribbons fade where they bridge a weekend", {
@@ -118,23 +118,23 @@ test_that("names are drawn as they are", {
   for (name in names) {
     expect_equal(shown(row_labels(name, "/")), gsub(" ", "", name))
   }
-  expect_no_error(drawn(plot_rhythm(month(december(seq_along(names), names)))))
+  expect_no_error(drawn(plot(month(december(seq_along(names), names)))))
 })
 
 test_that("the caption says what the colours mean", {
   expect_equal(
-    plot_rhythm(grouped())$labels$caption,
+    plot(grouped())$labels$caption,
     "The darker, the more events in a day: from 1 to 60."
   )
-  expect_null(plot_rhythm(grouped(), caption = NULL)$labels$caption)
-  expect_null(plot_rhythm(grouped(), volume = "size")$labels$caption)
+  expect_null(plot(grouped(), caption = NULL)$labels$caption)
+  expect_null(plot(grouped(), volume = "size")$labels$caption)
 })
 
 test_that("the theme changes what is behind the data", {
   fill <- function(plot, name) {
     ggplot2::calc_element(name, ggplot2::ggplot_build(plot)$plot$theme)$fill
   }
-  p <- plot_rhythm(grouped())
+  p <- plot(grouped())
   expect_equal(fill(p, "rhythm.band"), "#FAE7EE")
   blue <- p + theme_rhythm(accent = "#315CB2")
   expect_equal(fill(blue, "rhythm.band"), tint("#315CB2", 0.24))
@@ -149,17 +149,20 @@ test_that("the theme changes what is behind the data", {
 
 test_that("a graph is saved with a height that suits its rows", {
   file <- withr::local_tempfile(fileext = ".png")
-  expect_equal(save_rhythm(plot_rhythm(grouped()), file, dpi = 20), file)
+  expect_equal(save_rhythm(plot(grouped()), file, dpi = 20), file)
   expect_gt(file.size(file), 500)
-  expect_error(save_rhythm(ggplot2::ggplot(), file), "plot_rhythm")
+  expect_error(save_rhythm(ggplot2::ggplot(), file), "must be made by")
 })
 
 test_that("arguments are checked", {
-  expect_error(plot_rhythm(1), "rhythm")
+  expect_error(
+    plot(grouped(), colour = "red"),
+    class = "rlib_error_dots_nonempty"
+  )
   for (lightness in list(39, 81, "62", NA_real_, c(50, 60))) {
-    expect_error(plot_rhythm(grouped(), lightness = lightness), "lightness")
+    expect_error(plot(grouped(), lightness = lightness), "lightness")
   }
-  expect_error(plot_rhythm(grouped(), volume = "loud"), "heat")
+  expect_error(plot(grouped(), volume = "loud"), "heat")
 })
 
 test_that("days and weeks are drawn", {
@@ -173,7 +176,7 @@ test_that("days and weeks are drawn", {
       r <- month(data, view = view)
       for (volume in c("heat", "size")) {
         for (extent in c("period", "activity")) {
-          plot <- plot_rhythm(r, volume = volume, extent = extent)
+          plot <- plot(r, volume = volume, extent = extent)
           expect_no_warning(drawn(plot))
         }
       }
@@ -183,5 +186,5 @@ test_that("days and weeks are drawn", {
   expect_equal(x_limits(r, "period"), c(0.5, 48.5))
   # From 07:00 to 14:00: the dots are at 08:00, 08:30 and 13:00.
   expect_equal(x_limits(r, "activity"), c(14.5, 28.5))
-  expect_match(plot_rhythm(r)$labels$caption, "events in half an hour")
+  expect_match(plot(r)$labels$caption, "events in half an hour")
 })

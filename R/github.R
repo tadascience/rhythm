@@ -72,7 +72,7 @@ github_types <- c(
 #' @examples
 #' \dontrun{
 #' activity <- github_activity("octocat", "this month")
-#' plot_rhythm(rhythm(activity, "this month"))
+#' plot(rhythm(activity, "this month"))
 #'
 #' # Several people, with a row for each.
 #' github_activity(c("octocat", "hubot"), "last week", rows = "user")

@@ -37,7 +37,7 @@ reference:
   - title: Prepare and draw
     contents:
       - rhythm
-      - plot_rhythm
+      - plot.rhythm
       - theme_rhythm
   - title: GitHub
     contents:
