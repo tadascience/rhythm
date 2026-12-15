@@ -145,6 +145,8 @@ already be kept. `refresh = TRUE` downloads the period again.
 
 - Commits that are not on the default branch of a repository, and merge commits.
 - Comments, and discussions.
-- Private repositories, unless you ask for them with `private = TRUE`. The result then
-  has their names: see `vignette("private")` before you share a graph.
+- Private repositories, unless you ask for them with `private = TRUE`. It then sees
+  those that your token can read: a classic token needs the `repo` scope, and a
+  fine-grained one needs access to them. The result has their names: see
+  `vignette("private")` before you share a graph.
 - Everything that is not on GitHub. Reading, thinking and talking leave no dot.

@@ -22,6 +22,15 @@ Some work cannot be named in public: a client, a project that is not announced, 
 private repository. Its rhythm can still be shown, under another name. This guide
 says how, and what still shows.
 
+`github_activity()` reads private repositories when you ask for them:
+
+```{r, eval = FALSE}
+activity <- github_activity("octocat", "this month", private = TRUE)
+```
+
+It sees those that your token can read, and their names are in the result. Rename
+them before you draw a graph that you will share.
+
 ## Rename first
 
 Here is some invented activity, with names that should not leave the room.
